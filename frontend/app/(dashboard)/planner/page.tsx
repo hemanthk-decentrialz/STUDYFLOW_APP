@@ -27,7 +27,7 @@ function PlannerPageContent({ initialQuery }: { initialQuery: ResourceQuery }) {
       <fieldset disabled={resources.loading} className="planner-list">
         {!resources.loading && !resources.items.length && <p>No sessions in this view. Adjust your filters or plan a dated session using the form.</p>}
         {resources.items.map((session) => <PlannerCard key={session.id} session={session}
-          onDelete={deleteSession} onToggle={toggleSession} onGoal={(id, goalId) => { void resources.patch(id, { goalId }).catch(() => { }); }} onSchedule={(id, date) => { void resources.patch(id, { scheduledDate: date }).catch(() => { }); }} />)}
+          onSave={resources.patch} onDelete={deleteSession} onToggle={toggleSession} onGoal={(id, goalId) => { void resources.patch(id, { goalId }).catch(() => { }); }} onSchedule={(id, date) => { void resources.patch(id, { scheduledDate: date }).catch(() => { }); }} />)}
       </fieldset>
     </div>
   </div>;

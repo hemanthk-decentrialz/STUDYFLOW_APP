@@ -5,12 +5,13 @@ import { retryPendingState } from "@/lib/api/state";
 import { useAuth } from "@/context/AuthContext";
 
 type Notice = { id: string; message: string; error?: boolean; action?: { label: string; run: () => Promise<unknown> } };
-type Confirmation = { message: string; resolve: (value: boolean) => void };
+type ConfirmationOptions = { title?: string; confirmLabel?: string; cancelLabel?: string };
+type Confirmation = ConfirmationOptions & { message: string; resolve: (value: boolean) => void };
 export function notify(message: string, options: Omit<Notice, "id" | "message"> = {}) {
   window.dispatchEvent(new CustomEvent("studyflow-notice", { detail: { id: crypto.randomUUID(), message, ...options } }));
 }
-export function confirmAction(message: string): Promise<boolean> {
-  return new Promise((resolve) => window.dispatchEvent(new CustomEvent("studyflow-confirm", { detail: { message, resolve } })));
+export function confirmAction(message: string, options: ConfirmationOptions = {}): Promise<boolean> {
+  return new Promise((resolve) => window.dispatchEvent(new CustomEvent("studyflow-confirm", { detail: { message, resolve, ...options } })));
 }
 
 export default function DataSyncStatus() {
@@ -43,6 +44,6 @@ export default function DataSyncStatus() {
         finally { setPending(null); }
       }}>{pending === notice.id ? "Working…" : notice.action.label}</button>}<button disabled={pending === notice.id} aria-label={`Dismiss: ${notice.message}`} onClick={() => setNotices((items) => items.filter((item) => item.id !== notice.id))}>Dismiss</button></div>
     </div>)}</div>
-    {confirmation && <dialog ref={dialog} className="feedback-dialog" aria-labelledby="confirmation-title" onCancel={(event) => { event.preventDefault(); close(false); }}><h2 id="confirmation-title">Confirm data reset</h2><p>{confirmation.message}</p><div className="feedback-dialog-actions"><button type="button" className="quiet-action" autoFocus onClick={() => close(false)}>Cancel</button><button type="button" className="quiet-action quiet-danger" onClick={() => close(true)}>Delete study data</button></div></dialog>}
+    {confirmation && <dialog ref={dialog} className="feedback-dialog" aria-labelledby="confirmation-title" onCancel={(event) => { event.preventDefault(); close(false); }}><h2 id="confirmation-title">{confirmation.title ?? "Confirm data reset"}</h2><p>{confirmation.message}</p><div className="feedback-dialog-actions"><button type="button" className="quiet-action" autoFocus onClick={() => close(false)}>{confirmation.cancelLabel ?? "Cancel"}</button><button type="button" className="quiet-action quiet-danger" onClick={() => close(true)}>{confirmation.confirmLabel ?? "Delete study data"}</button></div></dialog>}
   </>;
 }

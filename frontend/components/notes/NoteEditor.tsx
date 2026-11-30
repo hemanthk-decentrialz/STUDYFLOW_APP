@@ -8,6 +8,7 @@ import { Note, NoteInput } from "@/types/note";
 import { CourseSelect } from "@/components/ui/StudyLinks";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import { confirmAction } from "@/components/ui/DataSyncStatus";
 
 type Draft = { id: number; title: string; content: string; courseId: number | null; baseVersion: number };
 export default function NoteEditor({ note, onAddNote, onSaved, onDone, initialCourseId }: {
@@ -30,23 +31,42 @@ export default function NoteEditor({ note, onAddNote, onSaved, onDone, initialCo
   const [error, setError] = useState("");
   const [status, setStatus] = useState(initial.recovered ? "Recovered draft, not saved" : note ? "Saved" : "Draft on this device");
   const [busy, setBusy] = useState(false);
-  const latest = useRef(draft), saved = useRef(initial.base), version = useRef(initial.draft.baseVersion), saving = useRef(false), active = useRef(true);
+  const latest = useRef(draft), saved = useRef(initial.base), version = useRef(initial.draft.baseVersion), saving = useRef(false), active = useRef(true), discardDraftOnExit = useRef(false);
   const dirty = (value: Draft) => value.title !== saved.current.title || value.content !== saved.current.content || value.courseId !== saved.current.courseId;
   const valid = (value: Draft) => !!value.courseId && !!value.title.trim() && !!value.content.trim();
-  const writeDraft = () => { try { if (dirty(latest.current) || (!note && !!(latest.current.title || latest.current.content))) localStorage.setItem(cacheKey, JSON.stringify({ ...latest.current, baseVersion: version.current })); else localStorage.removeItem(cacheKey); } catch { setError("Device draft recovery is unavailable. Save before leaving this page."); } };
+  const writeDraft = () => { if (discardDraftOnExit.current) return; try { if (dirty(latest.current) || (!note && !!(latest.current.title || latest.current.content))) localStorage.setItem(cacheKey, JSON.stringify({ ...latest.current, baseVersion: version.current })); else localStorage.removeItem(cacheKey); } catch { setError("Device draft recovery is unavailable. Save before leaving this page."); } };
   useEffect(() => { latest.current = draft; }, [draft]);
   useEffect(() => {
     active.current = true;
-    const flush = () => { try { if (dirty(latest.current) || (!note && !!(latest.current.title || latest.current.content))) localStorage.setItem(cacheKey, JSON.stringify({ ...latest.current, baseVersion: version.current })); } catch { /* The editor reports device storage failures while open. */ } };
+    const flush = () => { if (discardDraftOnExit.current) return; try { if (dirty(latest.current) || (!note && !!(latest.current.title || latest.current.content))) localStorage.setItem(cacheKey, JSON.stringify({ ...latest.current, baseVersion: version.current })); } catch { /* The editor reports device storage failures while open. */ } };
     window.addEventListener("pagehide", flush);
     return () => { active.current = false; flush(); window.removeEventListener("pagehide", flush); };
   }, [cacheKey, note]);
+
+  function clearDeviceDraft() {
+    try { localStorage.removeItem(cacheKey); return true; }
+    catch { setError("Unable to clear the device draft. Please try again."); return false; }
+  }
+
+  async function cancel() {
+    if (saving.current) return;
+    if (dirty(latest.current) && !await confirmAction(
+      "Your unsaved edits and their device draft will be discarded. The saved note will stay unchanged.",
+      { title: "Discard note changes?", confirmLabel: "Discard changes", cancelLabel: "Keep editing" },
+    )) return;
+    if (!active.current || !clearDeviceDraft()) return;
+    discardDraftOnExit.current = true;
+    onDone?.();
+  }
 
   async function save(overwrite?: Note) {
     if (saving.current || (recovery && !overwrite) || (conflict && !overwrite)) return;
     if (!valid(latest.current)) { setError(!latest.current.courseId ? "Choose a course." : !latest.current.title.trim() ? "Enter a note title." : "Enter some note content."); setStatus("Not saved"); return; }
     const snapshot = { ...latest.current };
-    if (note && !dirty(snapshot) && !overwrite) return;
+    if (note && !dirty(snapshot) && !overwrite) {
+      if (clearDeviceDraft()) { discardDraftOnExit.current = true; onDone?.(); }
+      return;
+    }
     saving.current = true; setBusy(true); setError(""); setStatus("Saving…");
     try {
       const payload: NoteInput = { id: snapshot.id, courseId: snapshot.courseId!, subject: "", title: snapshot.title, content: snapshot.content };
@@ -66,7 +86,10 @@ export default function NoteEditor({ note, onAddNote, onSaved, onDone, initialCo
       if (latest.current.title === snapshot.title && latest.current.title !== result.title) { latest.current = { ...latest.current, title: result.title }; setDraft(latest.current); }
       setConflict(null); setRecovery(false); setStatus(dirty(latest.current) ? "Unsaved changes" : "Saved"); onSaved?.(result);
       if (!note) { const blank = { ...initial.base, id: Date.now(), title: "", content: "", courseId: snapshot.courseId }; latest.current = blank; saved.current = blank; setDraft(blank); localStorage.removeItem(cacheKey); setStatus("Note created"); }
-      else if (!dirty(latest.current)) localStorage.removeItem(cacheKey);
+      else if (!dirty(latest.current) && clearDeviceDraft()) {
+        discardDraftOnExit.current = true;
+        onDone?.();
+      }
       window.dispatchEvent(new Event("studyflow-data-saved"));
     } catch (failure) {
       if (!active.current) return;
@@ -85,15 +108,15 @@ export default function NoteEditor({ note, onAddNote, onSaved, onDone, initialCo
   }, [draft, cacheKey]);
   const change = (changes: Partial<Draft>) => { const next = { ...latest.current, ...changes }; latest.current = next; setDraft(next); setError(""); setStatus(note ? "Unsaved changes" : "Draft on this device"); };
   return <Card className={`note-editor${note ? "" : " form-panel"}`}><h2 className="text-xl font-semibold mb-4">{note ? "Edit note" : "Create note"}</h2>
-    <p id={`note-status-${draft.id}`} role="status" aria-live="polite" className="text-muted text-xs mb-4">{status}{note ? " · Save now to update your account" : " · Create to save to your account"}</p>
+    <p id={`note-status-${draft.id}`} role="status" aria-live="polite" className="text-muted text-xs mb-4">{status}{note ? " · Save changes to update your account and close" : " · Create to save to your account"}</p>
     {recovery && <div className="feedback-error"><p>A device draft was recovered. Review it before saving.</p><button type="button" onClick={() => { setRecovery(false); setStatus("Unsaved changes"); }}>Resume draft</button><button type="button" onClick={() => { latest.current = initial.base; saved.current = initial.base; version.current = initial.base.baseVersion; setDraft(initial.base); setRecovery(false); setConflict(null); setError(""); setStatus(note ? "Saved" : "Draft on this device"); localStorage.removeItem(cacheKey); }}>Discard recovered draft</button></div>}
     {error && <p role="alert" className="feedback-error">{error}</p>}
     {conflict && <section className="feedback-error" aria-label="Note version conflict"><h3 className="font-semibold">This note changed elsewhere</h3><p>Your draft is kept below. Review the server version before choosing.</p><details><summary>Latest server version</summary><h4>{conflict.title}</h4><p className="whitespace-pre-wrap">{conflict.content}</p></details><div className="flex flex-wrap gap-4 mt-3"><button disabled={busy} onClick={() => { const base = { id: conflict.id, title: conflict.title, content: conflict.content, courseId: conflict.courseId, baseVersion: conflict.version }; saved.current = base; latest.current = base; version.current = conflict.version; setDraft(base); onSaved?.(conflict); setConflict(null); setRecovery(false); setError(""); setStatus("Saved"); localStorage.removeItem(cacheKey); }}>Use server version</button><button disabled={busy} onClick={() => void save(conflict)}>Save my version instead</button></div></section>}
-    <form onSubmit={(event) => { event.preventDefault(); void save(); }}><fieldset disabled={busy && !note} className="space-y-4">
+    <form onSubmit={(event) => { event.preventDefault(); void save(); }}><fieldset disabled={busy} className="space-y-4">
       <label className="block text-sm">Title<input required maxLength={200} className="input-theme w-full rounded-lg p-3 mt-2" value={draft.title} onChange={(event) => change({ title: event.target.value })} /></label>
       <CourseSelect required value={draft.courseId} selectedLabel={draft.courseId === note?.courseId ? note.subject : undefined} onChange={(id) => change({ courseId: id })} />
       <label className="block text-sm">Note content<textarea aria-label="Note content" aria-describedby={`note-status-${draft.id}`} required rows={note ? 16 : 8} maxLength={100000} className="input-theme note-writing w-full rounded-lg p-3 mt-2" value={draft.content} onChange={(event) => change({ content: event.target.value })} /></label>
-      <div className="note-actions"><Button type="submit" disabled={busy || recovery || !!conflict} loading={busy}>{note ? "Save now" : "Create note"}</Button>{note && <Button type="button" variant="secondary" disabled={busy || !!conflict || recovery || status !== "Saved"} onClick={onDone}>Done</Button>}{note && <button type="button" disabled={busy} className="text-sm text-muted" onClick={onDone}>Close, keep device draft</button>}</div>
+      <div className="note-actions"><Button type="submit" disabled={busy || recovery || !!conflict} loading={busy}>{note ? "Save changes" : "Create note"}</Button>{note && <Button type="button" variant="secondary" disabled={busy} onClick={() => { void cancel(); }}>Cancel</Button>}</div>
     </fieldset></form>
   </Card>;
 }

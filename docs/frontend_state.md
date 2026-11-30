@@ -79,7 +79,7 @@ Mutations expose pending/errors and refresh affected views. Delete offers real U
 
 ### Notes
 
-New notes remain device drafts until Create. Existing notes save to the account only through Save now or the explicit conflict-resolution save action. Done becomes available after changes are saved. Device recovery drafts are cached after 900 ms idle without updating the server. Drafts are account/note/context scoped and flushed on page hide/unmount where storage is available.
+New notes remain device drafts until Create. Existing notes save to the account only through Save changes or the explicit conflict-resolution save action. Save changes closes the editor after a successful save; failed saves keep the text open. Cancel closes unchanged notes immediately, or confirms before discarding unsaved edits and clearing their local draft. Editor fields are disabled during saving. Device recovery drafts are cached after 900 ms idle without updating the server. Drafts are account/note/context scoped and flushed on page hide/unmount where storage is available.
 
 PATCH includes expectedVersion. Conflicts preserve local text and require an explicit server/local choice. Recovered drafts require review before an explicit save. Failed/in-flight saves do not silently discard new typing. Device storage assists recovery; it is not the notes database.
 
@@ -120,7 +120,7 @@ I use Outrun Studio: light canvas #F5E2DC, cards #FCF3F0, text #1E242B, primary 
 
 I keep one same-purpose destination per card/state. Today's empty plan has Add a session, without an extra Open planner footer. View all sessions appears only for a shortened summary. The deadlines card has one goals link. The sidebar account footer is informational, and Profile no longer repeats the email inside Account details.
 
-Global navigation and links to different filtered contexts remain intentional. Controls with different outcomes, such as saving a note versus keeping its unsaved device draft, are not duplicates.
+Global navigation and links to different filtered contexts remain intentional. The note editor uses Save changes and Cancel for explicit save/discard outcomes; recovery and version-conflict choices appear only when needed.
 
 ## Verification and maintenance
 

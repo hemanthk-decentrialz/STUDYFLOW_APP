@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
@@ -15,9 +15,12 @@ export default function LoginForm() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const submissionPending = useRef(false);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submissionPending.current) return;
     setError("");
     const trimmedEmail = email.trim().toLowerCase();
     if (!trimmedEmail) {
@@ -32,6 +35,8 @@ export default function LoginForm() {
       );
       return;
     }
+    submissionPending.current = true;
+    setSubmitting(true);
     try {
       const user = await loginRequest({
         email: trimmedEmail,
@@ -41,6 +46,8 @@ export default function LoginForm() {
       await login(user);
       router.replace("/");
     } catch (error) {
+      submissionPending.current = false;
+      setSubmitting(false);
       setError(
         error instanceof Error
           ? error.message
@@ -58,51 +65,53 @@ export default function LoginForm() {
           Pick up where you left off.
         </p>
       </div>
-      <form onSubmit={handleSubmit} className="space-y-5">
-        <div>
-          <label className="mb-2 block text-sm font-medium" style={{ color: "var(--foreground)" }}>
-            Email
-          </label>
-          <input aria-label="Email" autoComplete="email" type="email" placeholder="Enter your email" value={email}
-            onChange={(e) =>
-              setEmail(
-                e.target.value
-              )
-            } className="input-theme w-full rounded-xl px-4 py-3"
-          />
-        </div>
-        <div>
-          <label className="mb-2 block text-sm font-medium" style={{ color: "var(--foreground)" }}>
-            Password
-          </label>
-          <div className="relative">
-            <input aria-label="Password" autoComplete="current-password" type={showPassword ? "text" : "password"} placeholder="Enter password" value={password}
+      <form onSubmit={handleSubmit} className="space-y-5" aria-busy={submitting}>
+        <fieldset disabled={submitting} className="space-y-5">
+          <div>
+            <label className="mb-2 block text-sm font-medium" style={{ color: "var(--foreground)" }}>
+              Email
+            </label>
+            <input aria-label="Email" autoComplete="email" type="email" placeholder="Enter your email" value={email}
               onChange={(e) =>
-                setPassword(
+                setEmail(
                   e.target.value
                 )
-              } className="input-theme w-full rounded-xl px-4 py-3 pr-12"
+              } className="input-theme w-full rounded-xl px-4 py-3"
             />
-            <button aria-label={showPassword ? "Hide password" : "Show password"} type="button"
-              onClick={() =>
-                setShowPassword(
-                  (previous) =>
-                    !previous
-                )
-              } className="absolute right-4 top-1/2 -translate-y-1/2 text-muted"
-            >
-              <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
-            </button>
           </div>
-        </div>
-        {error && (
-          <p className="text-sm font-medium status-error">
-            {error}
-          </p>
-        )}
-        <button type="submit" className="gradient-primary w-full rounded-xl py-3 font-semibold text-(--on-primary) transition-opacity hover:opacity-90">
-          Login
-        </button>
+          <div>
+            <label className="mb-2 block text-sm font-medium" style={{ color: "var(--foreground)" }}>
+              Password
+            </label>
+            <div className="relative">
+              <input aria-label="Password" autoComplete="current-password" type={showPassword ? "text" : "password"} placeholder="Enter password" value={password}
+                onChange={(e) =>
+                  setPassword(
+                    e.target.value
+                  )
+                } className="input-theme w-full rounded-xl px-4 py-3 pr-12"
+              />
+              <button aria-label={showPassword ? "Hide password" : "Show password"} type="button"
+                onClick={() =>
+                  setShowPassword(
+                    (previous) =>
+                      !previous
+                  )
+                } className="absolute right-4 top-1/2 -translate-y-1/2 text-muted"
+              >
+                <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
+              </button>
+            </div>
+          </div>
+          {error && (
+            <p role="alert" className="text-sm font-medium status-error">
+              {error}
+            </p>
+          )}
+          <button type="submit" className="gradient-primary w-full rounded-xl py-3 font-semibold text-(--on-primary) transition-opacity hover:opacity-90">
+            {submitting ? "Signing inâ€¦" : "Login"}
+          </button>
+        </fieldset>
       </form>
       <div className="mt-8 text-center">
         <p className="text-muted text-sm">

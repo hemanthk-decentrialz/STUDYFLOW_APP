@@ -4,56 +4,15 @@ import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { ResourceQuery } from "@/lib/api/resources";
 
-import { useState } from "react";
-import GoalCard from "@/components/goals/GoalCard";
+import GoalCard, { GoalForm } from "@/components/goals/GoalCard";
 import Card from "@/components/ui/Card";
-import Button from "@/components/ui/Button";
 import useResourceList from "@/hooks/useResourceList";
 import { goalApi } from "@/lib/api/resources";
 import ResourceControls from "@/components/ui/ResourceControls";
-import { CourseSelect } from "@/components/ui/StudyLinks";
 
 function GoalsPageContent({ initialQuery }: { initialQuery: ResourceQuery }) {
   const resources = useResourceList(goalApi, initialQuery);
   const goals = resources.items;
-  const [courseId, setCourseId] = useState<number | null>(initialQuery.course_id ?? null);
-  const [title, setTitle] = useState("");
-  const [subject, setSubject] = useState("");
-  const [error, setError] = useState("");
-  const [deadline, setDeadline] = useState("");
-
-  async function addGoal() {
-    setError("");
-    if (!title.trim()) {
-      setError("Enter a goal title.");
-      return;
-    }
-    if (!courseId) {
-      setError("Choose a course.");
-      return;
-    }
-    if (!deadline) {
-      setError("Choose a deadline.");
-      return;
-    }
-    try {
-      await resources.create({ id: Date.now(), title, subject, courseId: courseId!, deadline, progress: 0 });
-    } catch (error) {
-      setError(error instanceof Error ? error.message : "Unable to create goal. Your form is kept.");
-      return;
-    }
-    setTitle("");
-    setDeadline("");
-  }
-
-  function deleteGoal(id: number) {
-    void resources.remove(id).catch(() => { });
-  }
-
-  function updateProgress(id: number, progress: number) {
-    void resources.patch(id, { progress }).catch(() => { });
-  }
-
   return (
     <div>
       <ResourceControls title="Goals" description="Track your study goals and update your progress." module="goals" query={resources.query} data={resources.data}
@@ -63,39 +22,9 @@ function GoalsPageContent({ initialQuery }: { initialQuery: ResourceQuery }) {
           <h2 className="mb-5 text-2xl font-bold">
             Add Goal
           </h2>
-          <form className="space-y-4" onChange={() => setError("")} onSubmit={(event) => { event.preventDefault(); void addGoal(); }} aria-describedby={error ? "goal-form-error" : undefined}>
-            <label className="block text-sm"><span className="block mb-2">Goal title</span><input
-              required
-              aria-label="Goal title"
-              type="text"
-              placeholder="Goal Title"
-              maxLength={200}
-              value={title}
-              onChange={(e) =>
-                setTitle(e.target.value)
-              }
-              className="input-theme w-full rounded-lg p-3"
-            />
-            </label>
-            <CourseSelect required value={courseId} selectedLabel={subject} onChange={(id, title) => { setCourseId(id); setSubject(title); }} />
-            <label className="block text-sm"><span className="block mb-2">Deadline</span><input
-              required
-              aria-label="Goal deadline"
-              type="date"
-              value={deadline}
-              onChange={(e) =>
-                setDeadline(e.target.value)
-              }
-              className="input-theme w-full rounded-lg p-3"
-            />
-            </label>
-            {error && <p id="goal-form-error" role="alert" className="feedback-error">{error}</p>}
-            <Button type="submit" disabled={resources.loading} loading={resources.loading}>
-              Add Goal
-            </Button>
-          </form>
+          <GoalForm initialCourseId={initialQuery.course_id} onSave={(values) => resources.create({ ...values, id: Date.now(), progress: 0 })} />
         </Card>
-        <fieldset disabled={resources.loading} className="goal-collection">
+        <div className="goal-collection">
           {goals.length === 0 ? (
             <Card>
               <p className="text-muted text-center">
@@ -107,12 +36,13 @@ function GoalsPageContent({ initialQuery }: { initialQuery: ResourceQuery }) {
               <GoalCard
                 key={goal.id}
                 goal={goal}
-                onProgressChange={updateProgress}
-                onDelete={deleteGoal}
+                onProgressChange={(id, progress) => resources.patch(id, { progress })}
+                onSave={resources.patch}
+                onDelete={resources.remove}
               />
             ))
           )}
-        </fieldset>
+        </div>
       </div>
     </div>
   );
