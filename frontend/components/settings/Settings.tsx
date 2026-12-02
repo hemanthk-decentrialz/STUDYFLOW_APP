@@ -1,12 +1,14 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useId, useState } from "react";
 
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDownload } from "@fortawesome/free-solid-svg-icons";
 
 import { confirmAction, notify } from "@/components/ui/DataSyncStatus";
+
+import { Select } from "@/components/ui/StudyLinks";
 
 import Card from "@/components/ui/Card";
 
@@ -30,6 +32,7 @@ const resourceLabels = { courses: "Course", notes: "Note", goals: "Goal", "study
 
 function PreferencesForm({ settings, saving, onSave }: { settings: StudyFlowSettings; saving: boolean; onSave: (settings: StudyFlowSettings) => Promise<void> }) {
 
+  const calendarId = useId();
   const [draft, setDraft] = useState(settings);
 
   const [permission, setPermission] = useState<string | null>(null);
@@ -69,11 +72,26 @@ function PreferencesForm({ settings, saving, onSave }: { settings: StudyFlowSett
 
       <Card><section className="settings-section" aria-labelledby="calendar-heading"><h2 id="calendar-heading">Calendar preferences</h2><p>Choose your week start, time zone and clock format.</p><div className="settings-fields">
 
-        <label>Week starts on<select className="input-theme" value={draft.weekStartsOn} onChange={(event) => change("weekStartsOn", event.target.value as StudyFlowSettings["weekStartsOn"])}><option value="monday">Monday</option><option value="sunday">Sunday</option></select></label>
+        <div className="settings-select-field">
+          <label htmlFor={`${calendarId}-week`}>Week starts on</label>
+          <Select id={`${calendarId}-week`} value={draft.weekStartsOn}
+            options={[{ value: "monday", label: "Monday" }, { value: "sunday", label: "Sunday" }]}
+            onChange={(value) => change("weekStartsOn", value as StudyFlowSettings["weekStartsOn"])} />
+        </div>
 
-        <label>Time zone<select className="input-theme" value={draft.timeZone} onChange={(event) => change("timeZone", event.target.value)}>{zones.map((zone) => <option key={zone} value={zone}>{zone.replaceAll("_", " ")}</option>)}</select></label>
+        <div className="settings-select-field">
+          <label htmlFor={`${calendarId}-zone`}>Time zone</label>
+          <Select id={`${calendarId}-zone`} value={draft.timeZone}
+            options={zones.map((value) => ({ value, label: value.replaceAll("_", " ") }))}
+            onChange={(value) => change("timeZone", value)} />
+        </div>
 
-        <label>Time format<select className="input-theme" value={draft.timeFormat} onChange={(event) => change("timeFormat", event.target.value as StudyFlowSettings["timeFormat"])}><option value="24h">24-hour</option><option value="12h">12-hour</option></select></label>
+        <div className="settings-select-field">
+          <label htmlFor={`${calendarId}-format`}>Time format</label>
+          <Select id={`${calendarId}-format`} value={draft.timeFormat}
+            options={[{ value: "24h", label: "24-hour" }, { value: "12h", label: "12-hour" }]}
+            onChange={(value) => change("timeFormat", value as StudyFlowSettings["timeFormat"])} />
+        </div>
 
       </div></section></Card>
 
@@ -98,6 +116,7 @@ function PreferencesForm({ settings, saving, onSave }: { settings: StudyFlowSett
 }
 
 function RecentlyDeleted({ settings }: { settings: StudyFlowSettings }) {
+  const itemTypeId = useId();
 
   const [page, setPage] = useState(1);
 
@@ -173,9 +192,16 @@ function RecentlyDeleted({ settings }: { settings: StudyFlowSettings }) {
 
   return <Card><section className="settings-section" aria-labelledby="trash-heading"><h2 id="trash-heading">Recently deleted</h2><p>Restore deleted items. Restore their course first.</p>
 
-    <div className="settings-fields"><label>Item type<select className="input-theme" value={kind} disabled={!!pending} onChange={(event) => { setKind(event.target.value); setPage(1); }}><option value="">All items</option>{Object.entries(resourceLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label></div>
+    <div className="settings-fields">
+      <div className="settings-select-field">
+        <label htmlFor={itemTypeId}>Item type</label>
+        <Select id={itemTypeId} value={kind} disabled={!!pending}
+          options={[{ value: "", label: "All items" }, ...Object.entries(resourceLabels).map(([value, label]) => ({ value, label }))]}
+          onChange={(value) => { setKind(value); setPage(1); }} />
+      </div>
+    </div>
 
-    {error && <p role="alert" className="feedback-error">{error} <button type="button" onClick={() => setRevision((value) => value + 1)}>Retry</button></p>}
+    {error && <p role="alert" className="feedback-error">{error} <button type="button" onClick={() => setRevision((value) => value + 1)} className="control-surface">Retry</button></p>}
 
     {loading && <p role="status" className="text-muted text-sm mt-4">Loading deleted items…</p>}
 
@@ -183,7 +209,7 @@ function RecentlyDeleted({ settings }: { settings: StudyFlowSettings }) {
 
     <ul className="settings-trash-list">{result?.items.map((item) => <li key={`${item.kind}:${item.id}`}><div><strong>{item.title}</strong><p>{resourceLabels[item.kind]} · Deleted {formatDateTime(item.deletedAt, settings)}</p></div><Button type="button" variant="secondary" className="settings-action" disabled={loading || !!pending} loading={pending === `${item.kind}:${item.id}`} onClick={() => { void restore(item); }}>Restore</Button></li>)}</ul>
 
-    {result && result.total_pages > 1 && <div className="resource-pagination mt-4"><button type="button" disabled={loading || !!pending || page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</button><span className="text-sm">{page} / {result.total_pages}</span><button type="button" disabled={loading || !!pending || page >= result.total_pages || page * 10 > 10000} onClick={() => setPage((value) => value + 1)}>Next</button></div>}
+    {result && result.total_pages > 1 && <div className="resource-pagination mt-4"><button type="button" disabled={loading || !!pending || page <= 1} onClick={() => setPage((value) => value - 1)} className="control-surface">Previous</button><span className="text-sm">{page} / {result.total_pages}</span><button type="button" disabled={loading || !!pending || page >= result.total_pages || page * 10 > 10000} onClick={() => setPage((value) => value + 1)} className="control-surface">Next</button></div>}
 
   </section></Card>;
 

@@ -76,7 +76,7 @@ export default function useTimer() {
   }
 
   function changeMode(mode: TimerMode) {
-    setTimer((previous) => ({
+    setTimer((previous) => previous.mode === mode ? previous : ({
       ...previous,
       mode,
       timeLeft: durations[mode],

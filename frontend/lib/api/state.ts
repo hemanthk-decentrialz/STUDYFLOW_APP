@@ -50,7 +50,7 @@ async function read(key: string): Promise<unknown> {
   switch (key) {
     case "study-timer": return getTimer();
     case "settings": return getSettings();
-    default: throw new Error(`Unsupported storage key: ${key}`);
+    default: throw new Error("Your changes could not be saved. Please refresh the page and try again.");
   }
 }
 
@@ -63,7 +63,7 @@ async function persist(key: string, value: unknown): Promise<unknown> {
         lastCompletedMode: timer.lastCompletedMode ?? null });
     }
     case "settings": return saveSettings(value as StudyFlowSettings);
-    default: throw new Error(`Unsupported storage key: ${key}`);
+    default: throw new Error("Your changes could not be saved. Please refresh the page and try again.");
   }
 }
 

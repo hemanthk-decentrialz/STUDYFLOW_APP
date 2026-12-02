@@ -89,7 +89,9 @@ class TimerService:
             else TimerState(timeLeft=durations["Pomodoro"], blockDuration=durations["Pomodoro"])
         )
         if payload.expected_revision != state.revision:
-            raise ApiError(409, "The timer changed in another tab. Reload its current state.")
+            raise ApiError(
+                409, "The timer changed in another tab. Refresh the page to see the latest timer."
+            )
         now = datetime.now(UTC)
         await self.expire(state, now)
         changes = payload.timer.model_dump(exclude_unset=True)

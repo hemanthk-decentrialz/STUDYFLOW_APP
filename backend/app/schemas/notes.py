@@ -21,7 +21,7 @@ class NoteCreate(RequestModel):
     @classmethod
     def require_text(cls, value: str) -> str:
         if not value.strip():
-            raise ValueError("Content must contain non-whitespace text.")
+            raise ValueError("Write some note content, not just spaces.")
         return value
 
 
@@ -46,7 +46,7 @@ class NotePatch(RequestModel):
     def valid_changes(self) -> Self:
         fields = self.model_fields_set - {"expected_version"}
         if not fields or any(getattr(self, name) is None for name in fields):
-            raise ValueError("Provide non-null note changes.")
+            raise ValueError("Complete the note information you want to change before saving.")
         if self.content is not None and not self.content.strip():
             raise ValueError("Content must contain text.")
         return self

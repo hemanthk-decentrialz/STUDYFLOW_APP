@@ -71,7 +71,7 @@ export default function Header({
     <header className="workspace-header sticky top-0 z-30 flex items-center justify-between gap-3" style={{ borderColor: "var(--border)", }}>
       {/* Left */}
       <div className="flex min-w-0 items-center gap-2 sm:gap-4">
-        <button onClick={onMenuClick} aria-label={menuOpen ? "Collapse navigation" : "Open navigation"} aria-controls="studyflow-navigation" aria-expanded={menuOpen} className="header-menu icon-button rounded-xl p-3 transition-transform">
+        <button onClick={onMenuClick} aria-label={menuOpen ? "Collapse navigation" : "Open navigation"} aria-controls="studyflow-navigation" aria-expanded={menuOpen} className="control-surface header-menu rounded-xl p-3 transition-transform">
           <FontAwesomeIcon icon={faBars} className="text-lg" />
         </button>
         <div className="min-w-0">
@@ -86,14 +86,14 @@ export default function Header({
       {/* Right */}
       <div className="flex shrink-0 items-center gap-2 sm:gap-4">
         <div className="header-theme-control" role="group" aria-label="Theme">
-          <button type="button" className="header-theme-option" aria-label="Light mode" title="Light mode" aria-pressed={settings.theme === "light"} disabled={!ready} onClick={(event) => { void selectTheme(event, "light"); }}>
+          <button type="button" className="control-surface header-theme-option" aria-label="Light mode" title="Light mode" aria-pressed={settings.theme === "light"} disabled={!ready} onClick={(event) => { void selectTheme(event, "light"); }}>
             <FontAwesomeIcon icon={faSun} aria-hidden="true" />
           </button>
-          <button type="button" className="header-theme-option" aria-label="Dark mode" title="Dark mode" aria-pressed={settings.theme === "dark"} disabled={!ready} onClick={(event) => { void selectTheme(event, "dark"); }}>
+          <button type="button" className="control-surface header-theme-option" aria-label="Dark mode" title="Dark mode" aria-pressed={settings.theme === "dark"} disabled={!ready} onClick={(event) => { void selectTheme(event, "dark"); }}>
             <FontAwesomeIcon icon={faMoon} aria-hidden="true" />
           </button>
         </div>
-        <Link href="/profile" aria-label="Open your profile" className="header-profile min-w-0">
+        <Link href="/profile" aria-label="Open your profile" className="control-surface header-profile min-w-0">
           <div className="header-avatar shrink-0">
             <p className="text-inherit" suppressHydrationWarning>
               {user?.name
@@ -125,9 +125,9 @@ export default function Header({
             } catch (error) {
               notify(error instanceof Error ? error.message : "Unable to log out. Please try again.", { error: true });
             } finally { setSigningOut(false); }
-          }} className="header-logout"
+          }} className="control-surface header-logout"
         >
-          {signingOut ? "Signing out…" : "Logout"}
+          {signingOut ? "Signing outâ€¦" : "Logout"}
         </button>
       </div>
     </header>

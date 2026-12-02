@@ -113,7 +113,7 @@ export default function SignupForm() {
             </label>
             <div className="relative">
               <input aria-label="Password" autoComplete="new-password" type={showPassword ? "text" : "password"} value={password} placeholder="12+ characters, upper/lowercase, number and symbol" onChange={(e) => setPassword(e.target.value)} className="input-theme w-full rounded-xl px-4 py-3 pr-12" />
-              <button aria-label={showPassword ? "Hide password" : "Show password"} type="button" onClick={() => setShowPassword((previous) => !previous)} className=" absolute right-4 top-1/2 -translate-y-1/2 text-muted">
+              <button aria-label={showPassword ? "Hide password" : "Show password"} type="button" onClick={() => setShowPassword((previous) => !previous)} className="icon-button-flat  absolute right-4 top-1/2 -translate-y-1/2 text-muted">
                 <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
               </button>
             </div>
@@ -125,7 +125,7 @@ export default function SignupForm() {
             </label>
             <div className="relative">
               <input aria-label="Confirm password" autoComplete="new-password" type={showConfirmPassword ? "text" : "password"} value={confirmPassword} placeholder="Confirm your password" onChange={(e) => setConfirmPassword(e.target.value)} className="input-theme w-full rounded-xl px-4 py-3 pr-12" />
-              <button aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"} type="button" onClick={() => setShowConfirmPassword((previous) => !previous)} className="absolute right-4 top-1/2 -translate-y-1/2 text-muted">
+              <button aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"} type="button" onClick={() => setShowConfirmPassword((previous) => !previous)} className="icon-button-flat absolute right-4 top-1/2 -translate-y-1/2 text-muted">
                 <FontAwesomeIcon icon={showConfirmPassword ? faEyeSlash : faEye} />
               </button>
             </div>
@@ -141,7 +141,7 @@ export default function SignupForm() {
             </div>
           )}
           <button type="submit" className="gradient-primary w-full rounded-xl py-3 font-semibold text-(--on-primary) transition-opacity hover:opacity-90">
-            {success ? "Account created" : submitting ? "Creating accountâ€¦" : "Create Account"}
+            {success ? "Account created" : submitting ? "Creating account..." : "Create Account"}
           </button>
         </fieldset>
       </form>

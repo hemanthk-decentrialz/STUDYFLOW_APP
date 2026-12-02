@@ -38,7 +38,7 @@ export default function Dashboard() {
       <div><p className="today-eyebrow">{timer.isRunning ? "TIMER IN PROGRESS" : "NEXT STUDY SESSION"}</p>
         <h2 id="focus-heading">{timer.isRunning ? "Keep your momentum." : next?.subject ?? "Make room for focused study."}</h2>
         <p className="text-muted">{next ? `${timer.isRunning ? `Next planned: ${next.subject} · ` : ""}${calendarLabel(next.scheduledDate!)} · ${formatClock(next.time, settings.timeFormat)} · ${next.durationMinutes} min planned` : "Choose a subject and a time in your planner, or start a focus block now."}</p>
-        {next && <div className="course-links"><Link href={`/notes?course_id=${next.courseId}`}>Open course notes</Link>{next.goalId && <Link href={`/goals?course_id=${next.courseId}&goal_id=${next.goalId}`}>View linked goal</Link>}</div>}
+        {next && <div className="course-links"><Link href={`/notes?course_id=${next.courseId}`} className="control-surface">Open course notes</Link>{next.goalId && <Link href={`/goals?course_id=${next.courseId}&goal_id=${next.goalId}`} className="control-surface">View linked goal</Link>}</div>}
         <p className="today-focus-note">{timer.isRunning ? "Your current timer will continue without being reset." : `Start a ${settings.focusMinutes}-minute focus block, or resume your paused focus timer. Your planned session stays unchanged.`}</p>
       </div><div className="today-start"><Button loading={starting} onClick={handleStart}>{timer.isRunning ? "Open running timer" : "Start studying"}</Button>{startError && <p role="alert">{startError}</p>}</div>
     </section>
@@ -47,14 +47,14 @@ export default function Dashboard() {
       <section className="today-section" aria-labelledby="agenda-heading">
         <div className="today-section-heading"><h2 id="agenda-heading">Today’s plan</h2><span>{summary.todayCompletedCount}/{summary.todaySessionCount} complete</span></div>
         <p className="text-muted text-sm mb-5">{summary.todayPlannedMinutes} minutes planned · Your calendar day</p>
-        {summary.todaySessions.length ? <ol className="today-list">{summary.todaySessions.map((session) => <li key={session.id}><time>{formatClock(session.time, settings.timeFormat)}</time><div><strong className={session.completed ? "line-through text-muted" : ""}>{session.subject}</strong><p>{session.durationMinutes} min · {session.completed ? "Completed" : session.priority + " priority"}</p></div><span className="today-status" aria-label={session.completed ? "Completed" : "Planned"}>{session.completed ? "✓" : "—"}</span></li>)}</ol> : <div className="today-empty"><h3>A little space to plan.</h3><p>No sessions scheduled for today. Choose a subject and a time that works for you.</p><Link href="/planner">Add a session</Link></div>}
-        {summary.todaySessionCount > summary.todaySessions.length && <Link className="today-footer-link" href="/planner">View all sessions</Link>}
+        {summary.todaySessions.length ? <ol className="today-list">{summary.todaySessions.map((session) => <li key={session.id}><time>{formatClock(session.time, settings.timeFormat)}</time><div><strong className={session.completed ? "line-through text-muted" : ""}>{session.subject}</strong><p>{session.durationMinutes} min · {session.completed ? "Completed" : session.priority + " priority"}</p></div><span className="today-status" aria-label={session.completed ? "Completed" : "Planned"}>{session.completed ? "✓" : "—"}</span></li>)}</ol> : <div className="today-empty"><h3>A little space to plan.</h3><p>No sessions scheduled for today. Choose a subject and a time that works for you.</p><Link href="/planner" className="control-surface">Add a session</Link></div>}
+        {summary.todaySessionCount > summary.todaySessions.length && <Link className="control-surface today-footer-link" href="/planner">View all sessions</Link>}
       </section>
       <section className="today-section" aria-labelledby="deadlines-heading">
         <div className="today-section-heading"><h2 id="deadlines-heading">Coming up</h2><span>Next 7 days</span></div>
         {summary.overdueGoalCount > 0 && <p className="today-notice">{summary.overdueGoalCount} unfinished goals are overdue.</p>}
         {summary.upcomingGoals.length ? <ol className="today-list">{summary.upcomingGoals.map((goal) => <li key={goal.id}><div><strong>{goal.title}</strong><p>Due {calendarLabel(goal.deadline)} · {goal.progress}% complete</p></div></li>)}</ol> : <div className="today-empty"><h3>No deadlines on the horizon.</h3><p>Unfinished goals due in the next seven days will appear here.</p></div>}
-        <Link className="today-footer-link" href="/goals">{summary.overdueGoalCount > 0 ? "Review goals" : "View goals"}</Link>
+        <Link className="control-surface today-footer-link" href="/goals">{summary.overdueGoalCount > 0 ? "Review goals" : "View goals"}</Link>
       </section>
     </div>
     <FocusHistory compact />

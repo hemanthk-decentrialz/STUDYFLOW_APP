@@ -51,10 +51,10 @@ class TimerPatch(BaseModel):
     @model_validator(mode="after")
     def require_valid_changes(self) -> Self:
         if not self.model_fields_set:
-            raise ValueError("Provide at least one timer field.")
+            raise ValueError("Choose what you want to change in the timer.")
         for field in self.model_fields_set - {"course_id"}:
             if getattr(self, field) is None:
-                raise ValueError("Required timer fields cannot be null.")
+                raise ValueError("Complete the timer information before saving.")
         return self
 
 

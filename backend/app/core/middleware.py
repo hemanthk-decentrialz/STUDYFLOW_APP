@@ -35,7 +35,9 @@ class RequestPolicyMiddleware:
                     return
                 chunk = message.get("body", b"")
                 if len(body) + len(chunk) > self.max_bytes:
-                    await failure(413, "Request body is too large.")(scope, receive, send)
+                    await failure(413, "Your entry is too large. Please shorten it and try again.")(
+                        scope, receive, send
+                    )
                     return
                 body.extend(chunk)
                 if not message.get("more_body", False):

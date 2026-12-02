@@ -97,7 +97,7 @@ export default function LoginForm() {
                     (previous) =>
                       !previous
                   )
-                } className="absolute right-4 top-1/2 -translate-y-1/2 text-muted"
+                } className="icon-button-flat absolute right-4 top-1/2 -translate-y-1/2 text-muted"
               >
                 <FontAwesomeIcon icon={showPassword ? faEyeSlash : faEye} />
               </button>
@@ -109,7 +109,7 @@ export default function LoginForm() {
             </p>
           )}
           <button type="submit" className="gradient-primary w-full rounded-xl py-3 font-semibold text-(--on-primary) transition-opacity hover:opacity-90">
-            {submitting ? "Signing inâ€¦" : "Login"}
+            {submitting ? "Signing in..." : "Login"}
           </button>
         </fieldset>
       </form>

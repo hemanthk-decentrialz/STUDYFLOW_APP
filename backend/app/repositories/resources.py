@@ -234,7 +234,7 @@ class ResourceRepository[ModelT: Resource](OwnedRepository):
             else:
                 conditions.append(getattr(self.model, name) == value)
         if sort_by not in self.sort_fields or order not in {"asc", "desc"}:
-            raise ApiError(422, "Unsupported sorting option.")
+            raise ApiError(422, "Choose one of the available sorting options.")
         total = int(
             await self.session.scalar(
                 select(func.count()).select_from(self.model).where(*conditions)
@@ -242,6 +242,8 @@ class ResourceRepository[ModelT: Resource](OwnedRepository):
             or 0
         )
         column = getattr(self.model, sort_by)
+        if self.model is Course and sort_by == "title" and filters.get("has_completed_focus"):
+            column = func.lower(column)
         if self.model is StudySession and sort_by == "priority":
             column = case(
                 (StudySession.priority == "Low", 0), (StudySession.priority == "Medium", 1), else_=2

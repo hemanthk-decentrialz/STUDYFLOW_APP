@@ -33,7 +33,7 @@ export default function StudyNotifications() {
     if (!ready || !timer.lastCompletedAt || timer.lastCompletedAt === notified.current) return;
     notified.current = timer.lastCompletedAt;
     if (timer.lastCompletedAt < mounted - 5000) return;
-    notify(`${timer.lastCompletedMode ?? timer.mode} completed.`);
+    notify(`${timer.lastCompletedMode ?? timer.mode} completed.`, { durationMs: 10000 });
     if (settings.completionSound && audio.current?.state === "running") {
       const context = audio.current;
       const oscillator = context.createOscillator(), gain = context.createGain();

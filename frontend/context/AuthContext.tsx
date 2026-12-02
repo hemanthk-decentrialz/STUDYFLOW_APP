@@ -69,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (error) {
         if (active && version === generation.current) {
           if (error instanceof ApiRequestError && error.status === 401) forgetSession();
-          else setSessionError("We could not verify your session. Check your connection and try again.");
+          else setSessionError("We could not confirm your sign-in. Check your connection and try again.");
         }
       } finally {
         if (active && version === generation.current) setLoading(false);
@@ -91,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const current = await getCurrentUser();
       if (version !== generation.current) throw new Error("Your sign-in changed. Please try again.");
-      if (current.id !== expected.id) throw new Error("Login session could not be verified.");
+      if (current.id !== expected.id) throw new Error("We could not confirm your sign-in. Please try again.");
       saveSession(current);
       setUser(current);
       announceAuthChange();
@@ -128,6 +128,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (!context) throw new Error("useAuth must be used inside AuthProvider.");
+  if (!context) throw new Error("This page could not be loaded. Please refresh and try again.");
   return context;
 }

@@ -3,7 +3,7 @@
 import { useId, useRef, useState } from "react";
 import Link from "next/link";
 import Card from "@/components/ui/Card";
-import Button from "@/components/ui/Button";
+import Button, { EditIconButton } from "@/components/ui/Button";
 import { CourseSelect } from "@/components/ui/StudyLinks";
 import ProgressBar from "./ProgressBar";
 import { Goal } from "@/types/goal";
@@ -90,7 +90,7 @@ export default function GoalCard({ goal, onProgressChange, onSave, onDelete }: G
     pending.current = true;
     setSaving(true);
     setError("");
-    setStatus("Saving progressâ€¦");
+    setStatus("Saving progress...");
     try {
       await onProgressChange(goal.id, value);
       setDraftProgress(null);
@@ -112,7 +112,10 @@ export default function GoalCard({ goal, onProgressChange, onSave, onDelete }: G
   }
 
   return <Card className="goal-card">
-    <div className="goal-subject"><FontAwesomeIcon icon={faBookOpen} aria-hidden="true" />{goal.subject}</div>
+    <div className="card-heading">
+      <div className="goal-subject"><FontAwesomeIcon icon={faBookOpen} aria-hidden="true" />{goal.subject}</div>
+      {!editing && <EditIconButton label="Edit goal" disabled={saving} onClick={() => { setEditing(true); setError(""); }} />}
+    </div>
     {editing ? <><h2>Edit goal</h2><GoalForm goal={goal} onSave={({ title, deadline }) => onSave(goal.id, { title, deadline })} onCancel={() => setEditing(false)} /></> : <>
       <h2>{goal.title}</h2>
       {goal.progress >= 100 && <span className="goal-complete"><FontAwesomeIcon icon={faCheckCircle} aria-hidden="true" />Completed</span>}
@@ -129,9 +132,8 @@ export default function GoalCard({ goal, onProgressChange, onSave, onDelete }: G
       {status && <p role="status" className="text-muted text-sm">{status}</p>}
       {error && <p role="alert" className="feedback-error">{error} {draftProgress !== null && draftProgress !== goal.progress && <button type="button" className="text-action" disabled={saving} onClick={() => void commitProgress(progress)}>Retry saving progress</button>}</p>}
       <p className="goal-contributions">{goal.completedSessionCount ?? 0} of {goal.linkedSessionCount ?? 0} linked sessions complete.</p>
-      <div className="course-links"><Link href={`/planner?course_id=${goal.courseId}&goal_id=${goal.id}`}>Linked sessions</Link><Link href={`/notes?course_id=${goal.courseId}`}>Course notes</Link></div>
+      <div className="course-links"><Link href={`/planner?course_id=${goal.courseId}&goal_id=${goal.id}`} className="control-surface">Linked sessions</Link><Link href={`/notes?course_id=${goal.courseId}`} className="control-surface">Course notes</Link></div>
       <div className="goal-actions flex-wrap gap-3">
-        <Button variant="secondary" disabled={saving} onClick={() => { setEditing(true); setError(""); }}>Edit goal</Button>
         <Button variant="danger" disabled={saving} onClick={() => void remove()}><FontAwesomeIcon icon={faTrash} aria-hidden="true" />Delete</Button>
       </div>
     </>}

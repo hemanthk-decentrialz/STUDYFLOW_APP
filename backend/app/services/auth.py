@@ -55,7 +55,7 @@ class AuthService:
             raise ApiError(401, "Please log in to continue.")
         user = await self.repository.resolve_user(digest_session_token(token))
         if user is None:
-            raise ApiError(401, "Your session has expired. Please log in again.")
+            raise ApiError(401, "Your sign-in has expired. Please log in again.")
         return SessionUser.model_validate(user)
 
     async def logout(self, token: str | None) -> None:

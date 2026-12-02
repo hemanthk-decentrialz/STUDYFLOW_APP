@@ -201,7 +201,7 @@ async def test_completed_focus_course_choices_are_owned_searchable_and_paginated
     from app.models.focus_session import FocusSession
 
     for course_id, title in [
-        (1, "Completed Biology"),
+        (1, "completed Biology"),
         (2, "Paused Physics"),
         (3, "No history"),
         (4, "Completed Chemistry"),

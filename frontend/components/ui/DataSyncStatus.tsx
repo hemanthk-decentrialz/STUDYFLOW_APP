@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { retryPendingState } from "@/lib/api/state";
 import { useAuth } from "@/context/AuthContext";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faXmark } from "@fortawesome/free-solid-svg-icons";
 
-type Notice = { id: string; message: string; error?: boolean; action?: { label: string; run: () => Promise<unknown> } };
+type Notice = { id: string; message: string; error?: boolean; durationMs?: number; expiresAt?: number; action?: { label: string; run: () => Promise<unknown> } };
 type ConfirmationOptions = { title?: string; confirmLabel?: string; cancelLabel?: string };
 type Confirmation = ConfirmationOptions & { message: string; resolve: (value: boolean) => void };
-export function notify(message: string, options: Omit<Notice, "id" | "message"> = {}) {
+export function notify(message: string, options: Omit<Notice, "id" | "message" | "expiresAt"> = {}) {
   window.dispatchEvent(new CustomEvent("studyflow-notice", { detail: { id: crypto.randomUUID(), message, ...options } }));
 }
 export function confirmAction(message: string, options: ConfirmationOptions = {}): Promise<boolean> {
@@ -21,9 +23,17 @@ export default function DataSyncStatus() {
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const dismissNotice = useCallback((id: string) => {
+    setNotices((items) => items.filter((item) => item.id !== id));
+  }, []);
   useEffect(() => {
     const failed = (event: Event) => setMessage((event as CustomEvent<string>).detail);
-    const notice = (event: Event) => setNotices((previous) => [...previous, (event as CustomEvent<Notice>).detail]);
+    const notice = (event: Event) => {
+      const detail = (event as CustomEvent<Notice>).detail;
+      const duration = detail.durationMs ?? (!detail.action && !detail.error ? 8000 : undefined);
+      const expiresAt = duration === undefined ? undefined : Date.now() + duration;
+      setNotices((previous) => [...previous, { ...detail, expiresAt }]);
+    };
     const confirm = (event: Event) => setConfirmation((previous) => { previous?.resolve(false); return (event as CustomEvent<Confirmation>).detail; });
     const reset = (event: Event) => { if ((event as CustomEvent<boolean>).detail) setNotices([]); };
     window.addEventListener("studyflow-sync-error", failed);
@@ -32,17 +42,38 @@ export default function DataSyncStatus() {
     window.addEventListener("studyflow-reset-state", reset);
     return () => { window.removeEventListener("studyflow-sync-error", failed); window.removeEventListener("studyflow-notice", notice); window.removeEventListener("studyflow-confirm", confirm); window.removeEventListener("studyflow-reset-state", reset); };
   }, [user?.id]);
-  useEffect(() => { const handles = notices.filter((notice) => !notice.action && !notice.error).map((notice) => setTimeout(() => setNotices((items) => items.filter((item) => item.id !== notice.id)), 8000)); return () => handles.forEach(clearTimeout); }, [notices]);
+  useEffect(() => {
+    const handles = notices.filter((notice) => notice.expiresAt !== undefined).map((notice) => setTimeout(
+      () => dismissNotice(notice.id),
+      Math.max(0, notice.expiresAt! - Date.now())
+    ));
+    const removeExpired = () => {
+      const now = Date.now();
+      setNotices((items) => {
+        const remaining = items.filter((item) => item.expiresAt === undefined || item.expiresAt > now);
+        return remaining.length === items.length ? items : remaining;
+      });
+    };
+    window.addEventListener("focus", removeExpired);
+    document.addEventListener("visibilitychange", removeExpired);
+    return () => {
+      handles.forEach(clearTimeout);
+      window.removeEventListener("focus", removeExpired);
+      document.removeEventListener("visibilitychange", removeExpired);
+    };
+  }, [notices, dismissNotice]);
   useEffect(() => { if (confirmation && dialog.current && !dialog.current.open) dialog.current.showModal(); }, [confirmation]);
   const close = (result: boolean) => { confirmation?.resolve(result); dialog.current?.close(); setConfirmation(null); };
   return <>
-    {message && <div role="alert" className="feedback-error"><p className="hardware-badge hardware-error"><span className="hardware-led" aria-hidden="true" /><span>{message}</span></p><button type="button" onClick={async () => { try { await retryPendingState(); setMessage(""); } catch { /* Keep the error visible. */ } }}>Retry sync</button></div>}
-    <div className="feedback-stack" aria-label="Activity feedback">{notices.map((notice) => <div key={notice.id} role={notice.error ? "alert" : "status"} className={`feedback-notice${notice.error ? " feedback-notice-error" : ""}`}>
-      <p className={`hardware-badge${notice.error ? " hardware-error" : ""}`}><span className="hardware-led" aria-hidden="true" /><span>{notice.message}</span></p><div className="flex gap-4 mt-2">{notice.action && <button disabled={pending === notice.id} onClick={async () => {
-        setPending(notice.id); try { await notice.action!.run(); setNotices((items) => items.filter((item) => item.id !== notice.id)); }
+    {message && <div role="alert" className="feedback-error"><p className="hardware-badge hardware-error"><span className="hardware-led" aria-hidden="true" /><span>{message}</span></p><button type="button" onClick={async () => { try { await retryPendingState(); setMessage(""); } catch { /* Keep the error visible. */ } }} className="control-surface">Retry sync</button></div>}
+    <div className="feedback-stack" aria-label="Activity feedback">{notices.map((notice) => <div key={notice.id} role={notice.error ? "alert" : "status"} data-timed={notice.durationMs !== undefined || undefined} className={`feedback-notice${notice.error ? " feedback-notice-error" : ""}`}>
+      <p className={`hardware-badge${notice.error ? " hardware-error" : ""}`}><span className="hardware-led" aria-hidden="true" /><span>{notice.message}</span></p>{notice.action && <div className="mt-2"><button disabled={pending === notice.id} onClick={async () => {
+        setPending(notice.id); try { await notice.action!.run(); dismissNotice(notice.id); }
         catch (failure) { notify(failure instanceof Error ? failure.message : "Unable to complete this action. Try again.", { error: true }); }
         finally { setPending(null); }
-      }}>{pending === notice.id ? "Working…" : notice.action.label}</button>}<button disabled={pending === notice.id} aria-label={`Dismiss: ${notice.message}`} onClick={() => setNotices((items) => items.filter((item) => item.id !== notice.id))}>Dismiss</button></div>
+      }} className="control-surface">{pending === notice.id ? "Working…" : notice.action.label}</button></div>}
+      {notice.durationMs === undefined && <button type="button" disabled={pending === notice.id} aria-label={`Close notification: ${notice.message}`} title="Close notification" onClick={() => dismissNotice(notice.id)} className="icon-button-flat feedback-close"><FontAwesomeIcon icon={faXmark} aria-hidden="true" /></button>}
+      {notice.durationMs !== undefined && <><span className="sr-only">Closes automatically after {notice.durationMs / 1000} seconds.</span><div className="feedback-progress" aria-hidden="true"><span style={{ animationDuration: `${notice.durationMs}ms` }} onAnimationEnd={(event) => { if (event.target === event.currentTarget && event.animationName === "notice-countdown") dismissNotice(notice.id); }} /></div></>}
     </div>)}</div>
     {confirmation && <dialog ref={dialog} className="feedback-dialog" aria-labelledby="confirmation-title" onCancel={(event) => { event.preventDefault(); close(false); }}><h2 id="confirmation-title">{confirmation.title ?? "Confirm data reset"}</h2><p>{confirmation.message}</p><div className="feedback-dialog-actions"><button type="button" className="quiet-action" autoFocus onClick={() => close(false)}>{confirmation.cancelLabel ?? "Cancel"}</button><button type="button" className="quiet-action quiet-danger" onClick={() => close(true)}>{confirmation.confirmLabel ?? "Delete study data"}</button></div></dialog>}
   </>;

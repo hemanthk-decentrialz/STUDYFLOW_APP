@@ -31,7 +31,7 @@ export default function useResourceList<T extends { id: number }, Patch = Partia
         setResult({ userId: user.id, data });
         setError(null);
       } catch (failure) {
-        if (active) setError(failure instanceof Error ? failure.message : "Unable to load resources.");
+        if (active) setError(failure instanceof Error ? failure.message : "Unable to load your items. Please try again.");
       } finally { if (active) setLoading(false); }
     };
     void load();
@@ -59,7 +59,7 @@ export default function useResourceList<T extends { id: number }, Patch = Partia
     retry: () => setRevision((previous) => previous + 1),
     create: (payload: ResourceInput<T>) => mutate(() => api.create(payload)),
     patch: async (id: number, payload: Patch) => {
-      if (!api.patch) throw new Error("Editing is not available for this resource.");
+      if (!api.patch) throw new Error("This item cannot be edited right now.");
       const patch = api.patch;
       const saved = await mutate(() => patch(id, payload));
       setResult((previous) => previous ? {

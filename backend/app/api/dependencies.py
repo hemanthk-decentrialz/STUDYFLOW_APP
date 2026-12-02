@@ -35,7 +35,9 @@ def require_trusted_origin(request: Request) -> None:
     origin = request.headers.get("origin")
     allowed = get_settings().request_origins
     if origin and origin.rstrip("/") not in allowed:
-        raise ApiError(403, "This request origin is not allowed.")
+        raise ApiError(
+            403, "We could not complete this action. Open Studyflow again and try once more."
+        )
 
 
 def get_auth_repository(session: DbSession) -> AuthRepository:

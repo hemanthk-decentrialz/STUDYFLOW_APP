@@ -9,7 +9,7 @@ import {
 } from "@/types/planner";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
-import { CourseSelect, GoalSelect } from "@/components/ui/StudyLinks";
+import { CourseSelect, GoalSelect, Select } from "@/components/ui/StudyLinks";
 
 type PlannerFormProps = {
   onAddSession?: (session: StudySession) => Promise<void>;
@@ -170,25 +170,19 @@ export default function PlannerForm({
             />
           </label>
 
-          <label className="block">
-            <span className="text-muted mb-2 block text-sm font-medium">
+          <div className="col-span-full min-w-0">
+            <label htmlFor={`${errorId}-priority`} className="text-muted mb-2 block text-sm font-medium">
               Priority
-            </span>
+            </label>
 
-            <select
+            <Select
+              id={`${errorId}-priority`}
               value={priority}
-              onChange={(e) =>
-                setPriority(
-                  e.target.value as Priority
-                )
-              }
-              className="input-theme w-full rounded-lg p-3"
-            >
-              <option>High</option>
-              <option>Medium</option>
-              <option>Low</option>
-            </select>
-          </label>
+              disabled={saving}
+              options={["High", "Medium", "Low"].map((value) => ({ value, label: value }))}
+              onChange={(value) => { setPriority(value as Priority); setError(""); }}
+            />
+          </div>
 
           {error && <p id={errorId} role="alert" className="feedback-error">{error}</p>}
           <div className="col-span-full flex flex-wrap gap-3">

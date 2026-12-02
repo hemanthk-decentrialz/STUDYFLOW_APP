@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { SERVICE_UNAVAILABLE } from "@/lib/api/client";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,18 +11,18 @@ type Context = { params: Promise<{ path: string[] }> };
 async function proxy(request: NextRequest, context: Context): Promise<Response> {
   const { path } = await context.params;
   if (!resources.has(path[0]) || path.some((part) => part === "." || part === ".." || /[\\/\u0000-\u001f]/.test(part))) {
-    return Response.json({ ok: false, error: "API resource not found." }, { status: 404 });
+    return Response.json({ ok: false, error: "The item you are looking for could not be found." }, { status: 404 });
   }
   let target: URL;
   try {
     if (process.env.NODE_ENV === "production" && !process.env.BACKEND_URL) throw new Error("Missing backend target");
     target = new URL(process.env.BACKEND_URL ?? "http://127.0.0.1:8000");
   } catch {
-    return Response.json({ ok: false, error: "API proxy configuration is invalid." }, { status: 503 });
+    return Response.json({ ok: false, error: SERVICE_UNAVAILABLE }, { status: 503 });
   }
   if (!["http:", "https:"].includes(target.protocol) || target.username || target.password ||
       target.pathname !== "/" || target.search || target.hash) {
-    return Response.json({ ok: false, error: "API proxy configuration is invalid." }, { status: 503 });
+    return Response.json({ ok: false, error: SERVICE_UNAVAILABLE }, { status: 503 });
   }
   target.pathname = `/api/v1/${path.map(encodeURIComponent).join("/")}`;
   target.search = request.nextUrl.search;
@@ -50,7 +51,7 @@ async function proxy(request: NextRequest, context: Context): Promise<Response> 
           size += chunk.value.byteLength;
           if (size > bodyLimit) {
             await reader.cancel();
-            return Response.json({ ok: false, error: "Request body is too large." }, { status: 413 });
+            return Response.json({ ok: false, error: "Your entry is too large. Please shorten it and try again." }, { status: 413 });
           }
           chunks.push(chunk.value);
         }
@@ -75,7 +76,7 @@ async function proxy(request: NextRequest, context: Context): Promise<Response> 
     return new Response(upstream.status === 204 ? null : upstream.body,
       { status: upstream.status, headers: output });
   } catch {
-    return Response.json({ ok: false, error: "The API is temporarily unavailable." },
+    return Response.json({ ok: false, error: SERVICE_UNAVAILABLE },
       { status: 503, headers: { "cache-control": "no-store" } });
   }
 }

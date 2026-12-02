@@ -52,7 +52,7 @@ class ResourceService[ModelT: Resource, ResponseT: BaseModel]:
         record = await self.repository.get(resource_id)
         if record is None:
             # Do not reveal whether another user owns this ID.
-            raise ApiError(404, "Resource not found.")
+            raise ApiError(404, "This item could not be found.")
         return record
 
     async def validate_links(self, values: dict[str, object], record: ModelT | None = None) -> None:
@@ -80,9 +80,11 @@ class ResourceService[ModelT: Resource, ResponseT: BaseModel]:
         values = payload.model_dump()
         await self.validate_links(values)
         if await self.repository.id_exists(values["id"]):
-            raise ApiError(409, "This resource ID has already been used.")
+            raise ApiError(
+                409, "This item has already been added. Refresh the page before trying again."
+            )
         if await self.repository.duplicate_exists(values):
-            raise ApiError(409, "An active resource with this title or study slot already exists.")
+            raise ApiError(409, "An item with this title or study time already exists.")
         record = await self.repository.create(values)
         logger.info("resource_created kind=%s id=%s", record.__tablename__, record.id)
         return self.response_schema.model_validate(record)
@@ -91,14 +93,15 @@ class ResourceService[ModelT: Resource, ResponseT: BaseModel]:
         await self.repository.lock_owner()
         record = await self.repository.get_including_deleted(resource_id)
         if record is None:
-            raise ApiError(404, "Resource not found.")
+            raise ApiError(404, "This item could not be found.")
         if record.deleted_at is None:
             return self.response_schema.model_validate(record)
         values = {name: getattr(record, name) for name in self.repository.duplicate_fields}
         await self.validate_links({}, record)
         if await self.repository.duplicate_exists(values, exclude_id=resource_id):
             raise ApiError(
-                409, "A matching active resource exists. Rename or remove it before restoring."
+                409,
+                "A matching item already exists. Rename or remove it before restoring this one.",
             )
         record = await self.repository.restore(record)
         return self.response_schema.model_validate(record)
@@ -109,7 +112,7 @@ class ResourceService[ModelT: Resource, ResponseT: BaseModel]:
         if isinstance(record, Course) and await self.repository.course_has_resources(record.id):
             raise ApiError(
                 409,
-                "This course contains study resources or a running timer. "
+                "This course still has notes, goals, planned sessions or a running timer. "
                 "Remove those or stop the timer first.",
             )
         if isinstance(record, Course):
@@ -133,7 +136,7 @@ class MutableResourceService[ModelT: Resource, ResponseT: BaseModel](
             for name in self.repository.duplicate_fields
         }
         if await self.repository.duplicate_exists(duplicate_values, exclude_id=resource_id):
-            raise ApiError(409, "An active resource with this title or study slot already exists.")
+            raise ApiError(409, "An item with this title or study time already exists.")
         previous_title = record.title if isinstance(record, Course) else None
         record = await self.repository.update(record, changes)
         if isinstance(record, Course) and record.title != previous_title:
@@ -161,7 +164,7 @@ class NoteService(ResourceService[Note, NoteResponse]):
         record = await self.require_resource(resource_id)
         if record.version != payload.expected_version:
             raise ApiError(
-                409, "This note changed elsewhere. Review the latest version before saving."
+                409, "This note changed elsewhere. Review the latest saved copy before saving."
             )
         changes = payload.model_dump(exclude_unset=True, exclude={"expected_version"})
         await self.validate_links(changes, record)

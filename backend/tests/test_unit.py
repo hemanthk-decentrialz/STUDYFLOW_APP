@@ -170,4 +170,110 @@ async def test_unhandled_error_is_sanitized():
     ) as api:
         response = await api.get("/error")
         assert response.status_code == 500
+        assert response.json()["error"] == "Something went wrong. Please try again shortly."
         assert "never-expose" not in response.text and "RuntimeError" not in response.text
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        ({"type": "missing", "loc": ("body", "title")}, "Title: Please complete this information."),
+        ({"type": "int_type", "loc": ("query", "limit")}, "Items per page: Enter a valid number."),
+        (
+            {"type": "literal_error", "loc": ("query", "sort_by")},
+            "Sort order: Choose one of the available options.",
+        ),
+        (
+            {"type": "extra_forbidden", "loc": ("body", "private_sql_column")},
+            "Some information was not recognised. Refresh the page and try again.",
+        ),
+        (
+            {"type": "missing", "loc": ("body", "expectedVersion")},
+            "Refresh the page to get the latest changes before saving.",
+        ),
+        (
+            {
+                "type": "value_error",
+                "loc": ("body", "email"),
+                "ctx": {"error": ValueError("email parser internals")},
+            },
+            "Email: Enter a valid email address.",
+        ),
+        (
+            {"type": "json_invalid", "loc": ("body", 1), "input": "private input"},
+            "Check this information and try again.",
+        ),
+    ],
+)
+def test_validation_messages_use_friendly_labels(error, expected):
+    from app.core.error_handlers import validation_detail
+
+    assert validation_detail(error) == expected
+
+
+async def test_validation_response_keeps_passwords_and_parser_details_private():
+    from fastapi import FastAPI
+    from httpx import ASGITransport, AsyncClient
+
+    from app.core.error_handlers import register_error_handlers
+    from app.schemas.auth import SignupRequest
+
+    application = FastAPI()
+    register_error_handlers(application)
+
+    @application.post("/signup")
+    async def signup(payload: SignupRequest):
+        return {"ok": True}
+
+    async with AsyncClient(
+        transport=ASGITransport(app=application), base_url="http://localhost"
+    ) as api:
+        response = await api.post(
+            "/signup",
+            json={
+                "email": "not-an-email",
+                "password": "private",
+                "name": "Student",
+                "internal_column": "private",
+            },
+        )
+        assert response.status_code == 422
+        assert response.json()["error"] == "Please check the information you entered."
+        for technical in ["body.", "string_too_short", "value_error", "internal_column", "private"]:
+            assert technical not in response.text
+        malformed = await api.post(
+            "/signup", content="{broken", headers={"Content-Type": "application/json"}
+        )
+        assert malformed.status_code == 422
+        assert "JSON" not in malformed.text and "{broken" not in malformed.text
+
+
+@pytest.mark.parametrize("state", ["23505", "23503", "23514"])
+async def test_database_conflicts_do_not_expose_database_terms(state):
+    from sqlalchemy.exc import IntegrityError
+    from starlette.requests import Request
+
+    from app.core.error_handlers import integrity_error_handler
+
+    original = RuntimeError("private SQL constraint information")
+    original.sqlstate = state
+    response = await integrity_error_handler(
+        Request({"type": "http", "method": "POST", "path": "/notes", "headers": []}),
+        IntegrityError("INSERT private SQL", {}, original),
+    )
+    assert response.status_code == 409
+    for technical in ["SQL", "database", "constraint", "unique fields", "private"]:
+        assert technical not in response.body.decode()
+
+
+async def test_unavailable_database_uses_service_message():
+    from starlette.requests import Request
+
+    from app.core.error_handlers import SERVICE_UNAVAILABLE, database_error_handler
+
+    response = await database_error_handler(
+        Request({"type": "http", "method": "GET", "path": "/notes", "headers": []}),
+        ConnectionError("private connection details"),
+    )
+    assert response.status_code == 503
+    assert json.loads(response.body)["error"] == SERVICE_UNAVAILABLE

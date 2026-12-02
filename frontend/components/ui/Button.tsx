@@ -1,4 +1,12 @@
 import { ButtonHTMLAttributes } from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faPenToSquare } from "@fortawesome/free-solid-svg-icons";
+
+export function EditIconButton({ label, className = "", ...props }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & { label: string }) {
+  return <button {...props} type="button" aria-label={label} title={label} className={`icon-button-flat edit-icon ${className}`}>
+    <FontAwesomeIcon icon={faPenToSquare} aria-hidden="true" />
+  </button>;
+}
 
 type ButtonVariant = "primary" | "secondary" | "danger";
 

@@ -17,10 +17,13 @@ from app.core.types import FilterValue
 def parse_calendar_date(value: object) -> object:
     if isinstance(value, str):
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
-            raise ValueError("Date must use YYYY-MM-DD.")
-        return date.fromisoformat(value)
+            raise ValueError("Choose a valid date.")
+        try:
+            return date.fromisoformat(value)
+        except ValueError as exc:
+            raise ValueError("Choose a valid date.") from exc
     if value is not None and type(value) is not date:
-        raise ValueError("Provide a calendar date.")
+        raise ValueError("Choose a valid date.")
     return value
 
 
@@ -41,11 +44,11 @@ class ResourcePatch(RequestModel):
     @model_validator(mode="after")
     def require_changes(self) -> Self:
         if not self.model_fields_set:
-            raise ValueError("Provide at least one field to update.")
+            raise ValueError("Choose what you want to change before saving.")
         if any(
             getattr(self, name) is None for name in self.model_fields_set - self.nullable_fields
         ):
-            raise ValueError("Resource fields cannot be null; omit unchanged fields instead.")
+            raise ValueError("Complete the information you want to change before saving.")
         return self
 
 
@@ -72,7 +75,7 @@ class ResourceListParams(RequestModel):
     @model_validator(mode="after")
     def bounded_offset(self) -> Self:
         if (self.page - 1) * self.limit > 10_000:
-            raise ValueError("Pagination offset must not exceed 10000; narrow the filters.")
+            raise ValueError("There are too many results to browse. Narrow your search or filters.")
         return self
 
     @field_validator("order", mode="before")
@@ -108,9 +111,9 @@ class GoalListParams(NoteListParams):
     def validate_ranges(self) -> Self:
         if self.progress_min is not None and self.progress_max is not None:
             if self.progress_min > self.progress_max:
-                raise ValueError("progress_min must not exceed progress_max.")
+                raise ValueError("Minimum progress cannot be greater than maximum progress.")
         if self.deadline_from and self.deadline_to and self.deadline_from > self.deadline_to:
-            raise ValueError("deadline_from must not exceed deadline_to.")
+            raise ValueError("The earliest deadline cannot be after the latest deadline.")
         return self
 
 
@@ -141,5 +144,5 @@ class PlannerListParams(ResourceListParams):
     @model_validator(mode="after")
     def valid_date_range(self) -> Self:
         if self.date_from and self.date_to and self.date_from > self.date_to:
-            raise ValueError("date_from must not exceed date_to.")
+            raise ValueError("The start date cannot be after the end date.")
         return self

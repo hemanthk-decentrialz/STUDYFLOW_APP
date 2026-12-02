@@ -95,22 +95,20 @@ button, input, textarea, select {
   font: inherit;
 }
 
-button, select.resource-filter-input {
+button {
   cursor: pointer;
 }
 
 a {
   color: inherit;
   text-decoration: none;
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
 }
 
-:where(a):hover {
+:where(a):is(:hover, :focus-visible) {
   color: var(--primary-hover);
-}
-
-:where(button:not(:disabled)):hover {
-  color: var(--primary);
-  background-color: var(--accent-soft);
 }
 
 :focus-visible {
@@ -148,12 +146,6 @@ a {
   color: var(--card-foreground);
 }
 
-.gradient-primary {
-  background: var(--primary);
-  color: var(--on-primary);
-  border: 1.5px solid var(--control-edge, var(--border));
-}
-
 .page-container {
   background: var(--background);
   color: var(--foreground);
@@ -188,14 +180,7 @@ a {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
 }
 
-.icon-button {
-  background: transparent;
-  color: var(--foreground);
-}
-
-.icon-button:hover:not(:disabled),
-.study-nav-group a:hover,
-.quiet-action:hover:not(:disabled) {
+.study-nav-group a:hover {
   background: var(--accent-soft);
   color: var(--primary);
 }
@@ -352,18 +337,8 @@ a {
   transform: none;
 }
 
-.profile-page .profile-save {
-  background: var(--primary);
-}
-
-.profile-page .profile-save:hover:not(:disabled),
-.study-button-primary:hover:not(:disabled) {
-  background: var(--primary-hover);
-}
-
 .profile-page .profile-signout {
   width: 100%;
-  color: var(--foreground);
 }
 
 .profile-notice {
@@ -424,25 +399,21 @@ a {
   gap: 9px;
   min-height: 40px;
   padding: 9px 14px;
-  border: 1px solid var(--control-edge, var(--border));
   border-radius: 10px;
-  background: var(--card);
-  color: var(--foreground);
   font-size: .8rem;
   font-weight: 550;
 }
 
 .resource-filter-trigger > svg:first-child,
 .study-nav-group a:hover svg,
-.header-profile:hover .text-muted,
+.header-profile:is(:hover, :focus-visible) .text-muted,
 .goal-subject svg,
 .auth-form a {
   color: var(--primary);
 }
 
-.resource-filter-trigger:hover,
 .resource-filter-trigger[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--primary) 5%, var(--card));
+  --control-bg: color-mix(in srgb, var(--primary) 5%, var(--card));
 }
 
 .resource-filter-chevron {
@@ -510,13 +481,7 @@ a {
   min-height: 34px;
   padding: 6px 9px;
   border-radius: 7px;
-  color: var(--secondary);
   font-size: .75rem;
-}
-
-.resource-filter-reset:hover:not(:disabled) {
-  color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 7%, transparent);
 }
 
 .resource-filter-reset:disabled {
@@ -529,14 +494,7 @@ a {
   place-items: center;
   min-height: 34px;
   min-width: 34px;
-  border: 1px solid var(--control-edge, var(--border));
   border-radius: 8px;
-  color: var(--secondary);
-  background: var(--card);
-}
-
-.resource-filter-close:hover {
-  color: var(--foreground);
 }
 
 .resource-filter-grid {
@@ -633,16 +591,8 @@ a {
   gap: 9px;
   min-height: 34px;
   padding: 7px 11px;
-  border: 1px solid var(--control-edge, var(--border));
   border-radius: 8px;
-  background: var(--card);
   font-size: .75rem;
-}
-
-.resource-pagination button:hover:not(:disabled),
-.planner-complete:hover:not(:disabled) {
-  color: var(--primary);
-  background: var(--accent-soft);
 }
 
 .resource-pagination button:disabled {
@@ -669,8 +619,6 @@ a {
 
 .resource-results-error button {
   flex-shrink: 0;
-  color: var(--primary);
-  text-decoration: underline;
 }
 
 @media (max-width: 767px) {
@@ -705,41 +653,186 @@ a {
   }
 }
 
+/* Shared control roles: surfaces opt in; text and flat icons never inherit a shadow. */
+
+.control-surface,
+.study-button,
+.gradient-primary,
+.quiet-action {
+  --control-bg: var(--card);
+  --control-ink: var(--foreground);
+  --control-edge: var(--control-peach-edge);
+  --control-hover-bg: var(--accent-soft);
+  --control-hover-ink: var(--primary);
+  --control-hover-edge: var(--primary);
+  border: 1px solid var(--control-edge);
+  background: var(--control-bg);
+  color: var(--control-ink);
+  box-shadow: 2px 2px 0 var(--control-edge);
+}
+
+:is(.control-surface, .study-button, .gradient-primary, .quiet-action):not(:disabled):is(:hover, :focus-visible) {
+  --control-edge: var(--control-hover-edge);
+  background: var(--control-hover-bg);
+  color: var(--control-hover-ink);
+}
+
+.study-button-primary,
+.gradient-primary {
+  --control-bg: var(--primary);
+  --control-ink: var(--on-primary);
+  --control-hover-bg: var(--primary-hover);
+  --control-hover-ink: var(--on-primary);
+  --control-hover-edge: var(--control-peach-edge);
+}
+
+.header-logout,
+.profile-signout,
+.course-links .control-surface,
+.today-footer-link,
+.today-empty .control-surface {
+  --control-hover-bg: var(--primary);
+  --control-hover-ink: var(--on-primary);
+  --control-hover-edge: var(--control-peach-edge);
+}
+
+.quiet-action,
+.header-logout,
+.resource-filter-reset,
+.resource-filter-close,
+.planner-complete,
+.timer-modes button {
+  --control-ink: var(--secondary);
+}
+
+.today-footer-link,
+.today-empty .control-surface,
+.course-links .control-surface {
+  --control-ink: var(--primary);
+}
+
+.resource-filter-trigger {
+  --control-hover-bg: color-mix(in srgb, var(--primary) 5%, var(--card));
+}
+
+.resource-filter-reset {
+  --control-hover-bg: color-mix(in srgb, var(--primary) 7%, transparent);
+}
+
+.resource-filter-close {
+  --control-hover-ink: var(--foreground);
+}
+
+.study-button-danger,
+.quiet-danger {
+  --control-edge: var(--danger-text);
+  --control-ink: var(--danger-text);
+  --control-hover-bg: var(--control-danger-fill);
+  --control-hover-ink: var(--control-danger-ink);
+  --control-hover-edge: var(--control-danger-soft);
+}
+
+.study-button-danger {
+  --control-bg: color-mix(in srgb, var(--danger) 8%, var(--card));
+}
+
+.header-theme-option[aria-pressed="true"] {
+  --control-bg: var(--primary);
+  --control-ink: var(--on-primary);
+  --control-hover-bg: var(--primary);
+  --control-hover-ink: var(--on-primary);
+  --control-hover-edge: var(--control-peach-edge);
+}
+
+.text-action,
+.icon-button-flat,
+.sidebar-close,
+.study-combobox-toggle {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.text-action {
+  position: relative;
+  display: inline-block;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.edit-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  border-radius: 4px;
+  color: var(--primary);
+}
+
+.card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+:is(.text-action, .icon-button-flat, .sidebar-close, .study-combobox-toggle):not(:disabled):is(:hover, :focus-visible),
+.profile-settings-link:is(:hover, :focus-visible) {
+  color: var(--primary-hover);
+}
+
+.planner-goal-link,
+.planner-card .course-links .text-action {
+  font-size: .75rem;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.profile-settings-text {
+  position: relative;
+}
+
+/* Only text links draw a line; Preferences draws under its label, not its row. */
+
+:where(a:not(.control-surface, .profile-settings-link, .study-button, [role="button"], [data-no-underline], .study-sidebar-brand a, .study-nav-group a), .text-action, .profile-settings-text)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1.5px;
+  background: currentColor;
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 250ms ease-out;
+}
+
+:where(a, .text-action:not(:disabled)):is(:hover, :focus-visible)::after,
+.profile-settings-link:is(:hover, :focus-visible) .profile-settings-text::after {
+  transform: scaleX(1);
+}
+
+.planner-card .course-links .text-action::after,
+.planner-goal-link::after {
+  bottom: 0;
+}
+
 .study-button {
   border-radius: var(--radius-control);
-  border: 1.5px solid var(--control-edge, var(--border));
   min-height: 42px;
   font-size: .875rem;
   font-weight: 600;
 }
 
-.study-button-primary {
-  background: var(--primary);
-  color: var(--on-primary);
-}
-
 .study-button-primary:active:not(:disabled) {
   transform: translate(2px, 2px);
-}
-
-.study-button-secondary {
-  background: var(--card);
-  color: var(--foreground);
-}
-
-.study-button-secondary:hover:not(:disabled) {
-  background: var(--accent-soft);
-  color: var(--primary);
-}
-
-.study-button-danger {
-  background: color-mix(in srgb, var(--danger) 8%, var(--card));
-  color: var(--danger-text);
-}
-
-.study-button-danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--danger) 18%, var(--card));
-  color: var(--danger-text);
 }
 
 .today-workspace {
@@ -778,20 +871,9 @@ a {
   align-items: center;
   min-height: 36px;
   padding: 7px 12px;
-  border: 1px solid var(--control-edge, var(--border));
   border-radius: var(--radius-control);
-  background: var(--card);
-  color: var(--primary);
   font-size: .8rem;
   font-weight: 600;
-}
-
-.today-footer-link:hover,
-.today-empty a:hover,
-.profile-page .profile-signout:hover:not(:disabled),
-.profile-page .profile-signout:focus-visible {
-  background: var(--primary);
-  color: var(--on-primary);
 }
 
 .today-focus {
@@ -1159,19 +1241,12 @@ a {
   font-weight: 600;
 }
 
-.course-links a {
+.course-links .control-surface {
   display: inline-flex;
   align-items: center;
   min-height: 34px;
   padding: 6px 11px;
-  border: 1px solid var(--control-edge, var(--border));
   border-radius: 8px;
-  background: var(--card);
-}
-
-.course-links a:hover {
-  color: var(--on-primary);
-  background: var(--primary);
 }
 
 .feedback-error {
@@ -1204,14 +1279,53 @@ a {
 }
 
 .feedback-notice {
+  position: relative;
+  overflow: hidden;
   border: 1.5px solid color-mix(in srgb, var(--sync) 45%, var(--border));
   border-left: 1.5px solid var(--sync);
-  padding: 16px;
+  padding: 16px 44px 16px 16px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--sync) 5%, var(--card));
   color: var(--foreground);
   box-shadow: var(--shadow);
   font-size: .825rem;
+}
+
+.feedback-notice[data-timed] {
+  padding-right: 16px;
+}
+
+.feedback-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--secondary);
+}
+
+.feedback-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--border);
+}
+
+.feedback-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  transform-origin: left;
+  transform: scaleX(0);
+  animation: notice-countdown linear forwards;
+}
+
+@keyframes notice-countdown {
+  to { transform: scaleX(1); }
 }
 
 .feedback-notice-error {
@@ -1221,7 +1335,7 @@ a {
 }
 
 .feedback-notice button {
-  color: var(--sync-text);
+  --control-ink: var(--sync-text);
   font-weight: 600;
   font-size: .8rem;
 }
@@ -1341,11 +1455,17 @@ button:disabled {
   border-color: var(--danger-text);
 }
 
-.note-actions {
+.note-actions,
+.feedback-dialog-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+
+.feedback-dialog-actions {
+  justify-content: flex-end;
+  margin-top: 20px;
 }
 
 .note-actions > .study-button {
@@ -1359,7 +1479,7 @@ button:disabled {
   line-height: 1.5;
 }
 
-/* Course and goal pickers */
+/* Dropdown fields */
 
 .study-combobox-input {
   width: 100%;
@@ -1367,8 +1487,6 @@ button:disabled {
   padding: 10px 36px 10px 12px;
   border-radius: var(--radius-control);
 }
-
-
 
 .study-combobox-menu {
   position: absolute;
@@ -1417,11 +1535,6 @@ button:disabled {
   padding: 10px;
   color: var(--secondary);
   font-size: .8rem;
-}
-
-.study-combobox-message button {
-  color: var(--primary);
-  text-decoration: underline;
 }
 
 .settings-row {
@@ -1485,14 +1598,18 @@ button:disabled {
   max-width: 820px;
 }
 
-.settings-fields label {
+.settings-fields label,
+.settings-select-field {
   display: grid;
   gap: 7px;
   font-size: .875rem;
 }
 
-.settings-fields input:not([type=checkbox]),
-.settings-fields select {
+.settings-select-field {
+  min-width: 0;
+}
+
+.settings-fields input:not([type=checkbox]) {
   min-width: 0;
   width: 100%;
   padding: 10px 12px;
@@ -1571,17 +1688,10 @@ button:disabled {
   gap: 10px;
   min-height: 44px;
   padding: 6px 10px;
-  border: 1px solid var(--control-edge, var(--border));
-  background: var(--card);
   border-radius: 10px;
 }
 
-.header-profile:hover {
-  background: var(--accent-soft);
-  color: var(--primary);
-}
-
-.header-profile:hover .header-avatar {
+.header-profile:is(:hover, :focus-visible) .header-avatar {
   background: var(--card);
 }
 
@@ -1598,17 +1708,9 @@ button:disabled {
 }
 
 .header-logout {
-  border: 1px solid var(--control-edge, var(--border));
   border-radius: 9px;
   padding: 8px 12px;
-  background: var(--card);
   font-size: .75rem;
-  color: var(--secondary);
-}
-
-.header-logout:hover:not(:disabled) {
-  background: var(--primary);
-  color: var(--on-primary);
 }
 
 .resource-page-heading h1,
@@ -1660,7 +1762,6 @@ button:disabled {
 
 .planner-fields > .study-picker,
 .planner-fields > label:first-child,
-.planner-fields > label:last-of-type,
 .planner-fields > .study-button,
 .planner-fields > [role=alert] {
   grid-column: 1 / -1;
@@ -1820,15 +1921,15 @@ input[type=range] {
   height: 30px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--control-edge, var(--border));
   border-radius: 50%;
-  color: var(--secondary);
   font-size: .75rem;
 }
 
 .planner-complete[aria-pressed=true] {
-  background: var(--success);
-  color: var(--on-success);
+  --control-bg: var(--success);
+  --control-ink: var(--on-success);
+  --control-hover-bg: var(--success);
+  --control-hover-ink: var(--on-success);
 }
 
 .planner-priority {
@@ -1881,6 +1982,17 @@ input[type=range] {
   margin: 0;
 }
 
+.planner-linked-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.planner-linked-actions > a {
+  flex-shrink: 0;
+}
+
 .quiet-action {
   display: inline-flex;
   align-items: center;
@@ -1888,18 +2000,12 @@ input[type=range] {
   gap: 6px;
   padding: 7px 9px;
   font-size: .75rem;
-  color: var(--secondary);
   border-radius: 8px;
 }
 
 .quiet-danger,
 .status-error {
   color: var(--danger-text);
-}
-
-.quiet-danger:hover:not(:disabled) {
-  color: var(--danger-text);
-  background: color-mix(in srgb, var(--danger) 8%, transparent);
 }
 
 .notes-list {
@@ -2058,18 +2164,16 @@ input[type=range] {
 .timer-modes button {
   padding: 10px 8px;
   border-radius: 9px;
-  color: var(--secondary);
   font-size: .8rem;
 }
 
-.timer-modes button:hover:not(:disabled) {
-  color: var(--primary);
-  background: var(--accent-soft);
-}
-
 .timer-modes button[aria-pressed=true] {
-  color: var(--foreground);
-  background: var(--card);
+  --control-ink: var(--foreground);
+  --control-bg: var(--card);
+  --control-hover-bg: var(--card);
+  --control-hover-ink: var(--foreground);
+  cursor: default;
+  opacity: 1;
 }
 
 .timer-modes small {
@@ -2232,16 +2336,9 @@ input[type=range] {
 }
 
 .auth-form button[type=submit] {
-  color: var(--on-primary);
-  background: var(--primary);
   border-radius: 10px;
   min-height: 44px;
   font-size: .875rem;
-}
-
-.auth-form button[type=submit]:hover:not(:disabled) {
-  background: var(--primary-hover);
-  color: var(--on-primary);
 }
 
 @media (max-width: 1279px) {
@@ -2406,6 +2503,11 @@ input[type=range] {
   width: 100%;
 }
 
+.feedback-notice .hardware-badge > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .feedback-notice button,
 .feedback-error button {
   font-family: var(--font-mono);
@@ -2525,20 +2627,7 @@ input[type=range] {
   place-items: center;
   width: 40px;
   height: 40px;
-  border: 1px solid var(--control-edge, var(--border));
   border-radius: 3px;
-  background: var(--card);
-  color: var(--foreground);
-}
-
-.header-theme-option:hover:not(:disabled) {
-  background: var(--accent-soft);
-  color: var(--primary);
-}
-
-.header-theme-option[aria-pressed="true"] {
-  background: var(--primary);
-  color: var(--on-primary);
 }
 
 @media (max-width: 380px) {
@@ -2567,7 +2656,7 @@ input[type=range] {
   *::before,
   *::after {
     animation-duration: .01ms !important;
-    transition-duration: .01ms !important;
+    transition-duration: 0s !important;
     scroll-behavior: auto !important;
   }
 
@@ -2575,11 +2664,10 @@ input[type=range] {
     animation: none;
     opacity: .5;
   }
-}
 
-.sidebar-close:hover:not(:disabled) {
-  background: transparent;
-  color: var(--primary-hover);
+  .feedback-progress {
+    display: none;
+  }
 }
 
 @media (max-width: 1023px) {
@@ -2602,96 +2690,11 @@ input[type=range] {
 }
 
 .note-preview-toggle {
-  position: relative;
-  display: inline-block;
   margin-top: 10px;
   padding: 4px 0;
-  background: transparent;
-  color: var(--primary);
   font-family: var(--font-editorial);
   font-size: .8rem;
   font-weight: 600;
-}
-
-/* Button borders and offset shadows always use the same edge token. */
-button,
-.header-profile,
-.course-links a,
-.today-footer-link,
-.today-empty a {
-  --control-edge: var(--control-peach-edge);
-  border: 1px solid var(--control-edge);
-  box-shadow: 2px 2px 0 var(--control-edge);
-}
-
-button {
-  background-color: var(--card);
-}
-
-button:not(:disabled):is(:hover, :focus-visible),
-.header-profile:is(:hover, :focus-visible) {
-  --control-edge: var(--primary);
-}
-
-/* A teal fill needs an edge distinct from both the fill and its surroundings. */
-.study-button-primary,
-.gradient-primary,
-.profile-page .profile-save,
-.header-theme-option[aria-pressed="true"] {
-  --control-edge: var(--control-peach-edge);
-}
-
-.study-button-primary:not(:disabled):is(:hover, :focus-visible),
-.gradient-primary:not(:disabled):is(:hover, :focus-visible),
-.profile-page .profile-save:not(:disabled):is(:hover, :focus-visible),
-.header-theme-option[aria-pressed="true"]:not(:disabled):is(:hover, :focus-visible),
-.header-logout:not(:disabled):is(:hover, :focus-visible),
-.profile-page .profile-signout:not(:disabled):is(:hover, :focus-visible),
-.course-links a:not(.text-action):is(:hover, :focus-visible),
-.today-footer-link:is(:hover, :focus-visible),
-.today-empty a:is(:hover, :focus-visible) {
-  --control-edge: var(--control-peach-edge);
-  background: var(--primary);
-  color: var(--on-primary);
-}
-
-.study-button-primary:not(:disabled):is(:hover, :focus-visible),
-.gradient-primary:not(:disabled):is(:hover, :focus-visible),
-.profile-page .profile-save:not(:disabled):is(:hover, :focus-visible) {
-  --control-edge: var(--control-peach-edge);
-  background: var(--primary-hover);
-}
-
-.study-button-danger,
-.quiet-danger {
-  --control-edge: var(--danger-text);
-}
-
-.study-button-danger:not(:disabled):is(:hover, :focus-visible),
-.quiet-danger:not(:disabled):is(:hover, :focus-visible) {
-  --control-edge: var(--control-danger-soft);
-  background: var(--control-danger-fill);
-  color: var(--control-danger-ink);
-}
-
-.planner-complete[aria-pressed="true"] {
-  --control-edge: var(--control-peach-edge);
-}
-
-.sidebar-close,
-.sidebar-close:hover:not(:disabled) {
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.header-menu {
-  background: var(--card);
-}
-
-.header-menu:not(:disabled):is(:hover, :focus-visible) {
-  background: var(--accent-soft);
-  color: var(--primary);
 }
 
 .profile-settings-link {
@@ -2718,96 +2721,6 @@ button:not(:disabled):is(:hover, :focus-visible),
   flex-shrink: 0;
 }
 
-/* Text controls never acquire a button surface, border or shadow. */
-.text-action,
-.note-preview-toggle,
-.planner-card .course-links a.text-action {
-  position: relative;
-  display: inline-block;
-  min-height: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  color: var(--primary);
-  text-decoration: none;
-}
-
-.planner-card .course-links a.text-action,
-.planner-goal-link {
-  padding: 0;
-  font-size: .75rem;
-  line-height: 1.4;
-  font-weight: 600;
-}
-
-a,
-.profile-settings-text {
-  position: relative;
-}
-
-a {
-  display: inline-block;
-  max-width: 100%;
-  text-decoration: none;
-}
-
-a.profile-settings-link {
-  display: flex;
-}
-
-a::after,
-.profile-settings-text::after,
-.text-action::after,
-.note-preview-toggle::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: -2px;
-  width: 100%;
-  height: 1.5px;
-  background: currentColor;
-  pointer-events: none;
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 250ms ease-out;
-}
-
-a:is(:hover, :focus-visible)::after,
-.profile-settings-link:is(:hover, :focus-visible) .profile-settings-text::after,
-.text-action:not(:disabled):is(:hover, :focus-visible)::after,
-.note-preview-toggle:not(:disabled):is(:hover, :focus-visible)::after {
-  transform: scaleX(1);
-}
-
-.planner-card .course-links a.text-action::after,
-.planner-goal-link::after {
-  bottom: 0;
-}
-
-a:where(.header-profile, .profile-settings-link, .today-footer-link, .study-button, [role="button"], [data-no-underline], .course-links a:not(.text-action), .today-empty a, .study-sidebar-brand a, .study-nav-group a)::after {
-  content: none;
-}
-
-.profile-settings-link:is(:hover, :focus-visible),
-.text-action:not(:disabled):is(:hover, :focus-visible),
-.note-preview-toggle:not(:disabled):is(:hover, :focus-visible),
-.planner-card .course-links a.text-action:is(:hover, :focus-visible) {
-  background: transparent;
-  box-shadow: none;
-  color: var(--primary-hover);
-  text-decoration: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  a::after,
-  .profile-settings-text::after,
-  .text-action::after,
-  .note-preview-toggle::after {
-    transition: none;
-  }
-}
-
 /* The chevron is a real toggle, without a second button surface inside the field. */
 .study-combobox-toggle {
   position: absolute;
@@ -2819,18 +2732,62 @@ a:where(.header-profile, .profile-settings-link, .today-footer-link, .study-butt
   width: 28px;
   min-height: 36px;
   padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
   color: var(--secondary);
 }
 
-.study-combobox-toggle:hover:not(:disabled),
-.study-combobox-toggle:focus-visible {
-  background: transparent;
-  color: var(--primary-hover);
+.study-combobox-toggle[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
 }
 
-.study-combobox-toggle[aria-expanded="true"] > span {
+.study-select {
+  display: block;
+  position: relative;
+  min-width: 0;
+  width: 100%;
+}
+
+.study-select > button {
+  display: block;
+  text-align: left;
+}
+
+.study-select .study-combobox-toggle {
+  pointer-events: none;
+}
+
+.study-select > button[aria-expanded="true"] .select-chevron {
   transform: rotate(180deg);
+}
+
+.study-select .study-combobox-options {
+  position: relative;
+}
+
+.study-select-value {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select-chevron {
+  width: 12px;
+  font-size: 12px;
+  color: var(--secondary);
+  pointer-events: none;
+}
+
+.study-combobox.has-clear > input {
+  padding-right: 68px;
+}
+
+.study-combobox-clear {
+  position: absolute;
+  top: 50%;
+  right: 34px;
+  transform: translateY(-50%);
+  width: 28px;
+  min-height: 36px;
+  padding: 0;
+  color: var(--secondary);
 }

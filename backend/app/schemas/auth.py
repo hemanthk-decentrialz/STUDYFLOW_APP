@@ -21,7 +21,7 @@ class LoginRequest(BaseModel):
     @classmethod
     def require_password_text(cls, value: str) -> str:
         if not value.strip():
-            raise ValueError("Password cannot consist only of whitespace.")
+            raise ValueError("Your password cannot contain only spaces.")
         return value
 
     @field_validator("email", mode="before")

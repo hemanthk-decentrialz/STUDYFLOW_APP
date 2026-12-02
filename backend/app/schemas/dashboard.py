@@ -17,7 +17,7 @@ class DashboardQuery(RequestModel):
         try:
             ZoneInfo(value)
         except (ZoneInfoNotFoundError, ValueError) as exc:
-            raise ValueError("Use a valid IANA time zone.") from exc
+            raise ValueError("Choose a valid time zone from the list.") from exc
         return value
 
 

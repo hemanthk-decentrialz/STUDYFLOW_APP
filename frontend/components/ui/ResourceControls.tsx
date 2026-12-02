@@ -1,6 +1,6 @@
 "use client";
 
-import { CourseSelect } from "./StudyLinks";
+import { CourseSelect, Select } from "./StudyLinks";
 import { ReactNode, useId, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faArrowRight, faChevronDown, faMagnifyingGlass, faRotateLeft, faSliders, faXmark } from "@fortawesome/free-solid-svg-icons";
@@ -55,7 +55,7 @@ export default function ResourceControls({ title, description, module, query, da
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
           {description && <p className="text-muted mt-2 text-sm leading-6">{description}</p>}
         </div>
-        <button ref={trigger} type="button" className="resource-filter-trigger" aria-expanded={open}
+        <button ref={trigger} type="button" className="control-surface resource-filter-trigger" aria-expanded={open}
           aria-controls={panelId} onClick={() => setOpen((previous) => !previous)}>
           <FontAwesomeIcon icon={faSliders} aria-hidden="true" />
           <span>Filters</span>
@@ -73,10 +73,10 @@ export default function ResourceControls({ title, description, module, query, da
               <p className="text-muted mt-1 text-xs">Refine your view. Changes apply automatically.</p></div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <button type="button" className="resource-filter-reset" disabled={activeCount === 0} onClick={reset}>
+            <button type="button" className="control-surface resource-filter-reset" disabled={activeCount === 0} onClick={reset}>
               <FontAwesomeIcon icon={faRotateLeft} aria-hidden="true" /><span>Reset filters</span>
             </button>
-            <button type="button" className="resource-filter-close" aria-label="Close filters" onClick={close}>
+            <button type="button" className="control-surface resource-filter-close" aria-label="Close filters" onClick={close}>
               <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
             </button>
           </div>
@@ -91,30 +91,26 @@ export default function ResourceControls({ title, description, module, query, da
             </div>
           </Field>
           <Field id={id("sort")} label="Sort by">
-            <select id={id("sort")} className="resource-filter-input" value={query.sort_by ?? "position"}
-              onChange={(event) => change({ sort_by: event.target.value })}>
-              {sortFields.map((field) => <option key={field} value={field}>{sortLabels[field]}</option>)}
-            </select>
+            <Select id={id("sort")} value={query.sort_by ?? "position"}
+              options={sortFields.map((field) => ({ value: field, label: sortLabels[field] }))}
+              onChange={(sort_by) => change({ sort_by })} />
           </Field>
           <Field id={id("order")} label="Order">
-            <select id={id("order")} className="resource-filter-input" value={query.order ?? "asc"}
-              onChange={(event) => change({ order: event.target.value as "asc" | "desc" })}>
-              <option value="asc">{orderLabels[0]}</option><option value="desc">{orderLabels[1]}</option>
-            </select>
+            <Select id={id("order")} value={query.order ?? "asc"}
+              options={[{ value: "asc", label: orderLabels[0] }, { value: "desc", label: orderLabels[1] }]}
+              onChange={(order) => change({ order: order as "asc" | "desc" })} />
           </Field>
           {(module === "planner" || module === "goals") && <Field id={id("status")} label="Status">
-            <select id={id("status")} className="resource-filter-input" value={query.completed === undefined ? "all" : String(query.completed)}
-              onChange={(event) => change({ completed: event.target.value === "all" ? undefined : event.target.value === "true" })}>
-              <option value="all">All</option><option value="true">Completed</option><option value="false">Pending</option>
-            </select>
+            <Select id={id("status")} value={query.completed === undefined ? "all" : String(query.completed)}
+              options={[{ value: "all", label: "All" }, { value: "true", label: "Completed" }, { value: "false", label: "Pending" }]}
+              onChange={(value) => change({ completed: value === "all" ? undefined : value === "true" })} />
           </Field>}
           {module !== "courses" && <div><CourseSelect label="Course filter" value={query.course_id ?? null} onChange={(id) => change({ course_id: id ?? undefined, goal_id: undefined })} /></div>}
-          {query.goal_id && <div className="text-sm text-muted">Showing work for the linked goal. <button type="button" className="text-(--primary)" onClick={() => change({ goal_id: undefined })}>Show all goals/sessions</button></div>}
+          {query.goal_id && <div className="text-sm text-muted">Showing work for the linked goal. <button type="button" className="text-action" onClick={() => change({ goal_id: undefined })}>Show all goals/sessions</button></div>}
           {module === "planner" && <Field id={id("priority")} label="Priority">
-            <select id={id("priority")} className="resource-filter-input" value={query.priority ?? ""}
-              onChange={(event) => change({ priority: event.target.value || undefined })}>
-              <option value="">All priorities</option>{["High", "Medium", "Low"].map((value) => <option key={value}>{value}</option>)}
-            </select>
+            <Select id={id("priority")} value={query.priority ?? ""}
+              options={[{ value: "", label: "All priorities" }, ...["High", "Medium", "Low"].map((value) => ({ value, label: value }))]}
+              onChange={(value) => change({ priority: value || undefined })} />
           </Field>}
           {module === "planner" && <>
             <Field id={id("date-from")} label="Study date from"><input id={id("date-from")} type="date" className="resource-filter-input" value={query.date_from ?? ""} onChange={(event) => change({ date_from: event.target.value || undefined })} /></Field>
@@ -139,27 +135,26 @@ export default function ResourceControls({ title, description, module, query, da
             </Field>
           </>}
           <Field id={id("limit")} label="Results per page">
-            <select id={id("limit")} className="resource-filter-input" value={query.limit ?? 10}
-              onChange={(event) => change({ limit: Number(event.target.value) })}>
-              {[10, 20, 50, 100].map((limit) => <option key={limit}>{limit}</option>)}
-            </select>
+            <Select id={id("limit")} value={String(query.limit ?? 10)}
+              options={["10", "20", "50", "100"].map((value) => ({ value, label: value }))}
+              onChange={(value) => change({ limit: Number(value) })} />
           </Field>
         </div>
       </div>
 
       {error && <div className="resource-results-error" role="alert"><p>{error}</p>
-        <button type="button" onClick={retry}>Retry</button></div>}
+        <button type="button" onClick={retry} className="text-action">Retry</button></div>}
       <div className="resource-results-toolbar">
         <p className="text-muted text-xs" role="status" aria-live="polite">
           {loading ? "Loading results…" : data ? <><strong>{data.total}</strong> {data.total === 1 ? "result" : "results"}{data.total_pages > 1 && <><span className="resource-results-separator" aria-hidden="true">·</span>Page {query.page ?? 1} of {data.total_pages}</>}</> : "Results unavailable"}
         </p>
         {data && data.total_pages > 1 && <div className="resource-pagination" aria-label="Pagination">
           <button type="button" disabled={loading || (query.page ?? 1) <= 1}
-            onClick={() => onChange({ ...query, page: (query.page ?? 1) - 1 })}>
+            onClick={() => onChange({ ...query, page: (query.page ?? 1) - 1 })} className="control-surface">
             <FontAwesomeIcon icon={faArrowLeft} aria-hidden="true" /><span>Previous</span>
           </button>
           <button type="button" disabled={loading || offsetCap || (query.page ?? 1) >= (data?.total_pages ?? 0)}
-            onClick={() => onChange({ ...query, page: (query.page ?? 1) + 1 })}>
+            onClick={() => onChange({ ...query, page: (query.page ?? 1) + 1 })} className="control-surface">
             <span>Next</span><FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
           </button>
         </div>}

@@ -10,7 +10,7 @@ from starlette.responses import Response
 from starlette.types import ASGIApp
 
 from app.core.config import get_settings
-from app.core.error_handlers import failure
+from app.core.error_handlers import SERVICE_UNAVAILABLE, failure
 
 logger = logging.getLogger("studyflow.rate_limits")
 
@@ -66,11 +66,11 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 )
         except RateLimitExceeded as exc:
             logger.warning("rate_limit_exceeded category=%s", names[-1])
-            response = failure(429, "Too many requests. Please try again later.")
+            response = failure(429, "Too many attempts. Please wait a moment and try again.")
             if exc.limit is not None:
                 response.headers["Retry-After"] = str(exc.limit.limit.get_expiry())
             return response
         except Exception:
             logger.error("rate_limit_storage_unavailable fail_closed=true")
-            return failure(503, "Request protection is temporarily unavailable.")
+            return failure(503, SERVICE_UNAVAILABLE)
         return await call_next(request)
