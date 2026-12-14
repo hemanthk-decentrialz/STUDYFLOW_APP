@@ -30,8 +30,18 @@ class TimerService:
         if state.active_focus_id:
             record = await self.repository.focus(state.active_focus_id)
             if record is not None and record.ended_at is None:
-                record.ended_at = max(record.started_at, min(now, record.planned_end_at))
+                record.ended_at = (
+                    record.planned_end_at
+                    if outcome == "completed"
+                    else max(record.started_at, min(now, record.planned_end_at))
+                )
                 record.outcome = outcome
+                tracking = await self.repository.study_tracking()
+                if tracking["sessionId"] is not None:
+                    key = str(tracking["sessionId"])
+                    elapsed = (record.ended_at - record.started_at) // timedelta(milliseconds=1)
+                    tracking["milliseconds"][key] = tracking["milliseconds"].get(key, 0) + elapsed
+                    await self.repository.save_study_tracking(tracking)
         state.active_focus_id = None
 
     async def expire(self, state: TimerState, now: datetime) -> bool:
@@ -50,7 +60,10 @@ class TimerService:
 
     async def persist(self, state: TimerState) -> TimerState:
         record = await self.repository.save(
-            Timer(user_id=self.repository.user_id, **state.model_dump())
+            Timer(
+                user_id=self.repository.user_id,
+                **state.model_dump(exclude={"planned_session_id"}),
+            )
         )
         return TimerState.model_validate(record)
 
@@ -77,6 +90,7 @@ class TimerService:
             state = await self.persist(state)
         if state.is_running and state.end_at:
             state.time_left = max(0, math.ceil((state.end_at - int(now.timestamp() * 1000)) / 1000))
+        state.planned_session_id = (await self.repository.study_tracking())["sessionId"]
         return state
 
     async def patch_timer(self, payload: TimerPatchRequest) -> TimerState:
@@ -98,13 +112,38 @@ class TimerService:
         mode = changes.get("mode", state.mode)
         running = changes.get("is_running", state.is_running)
         course_id = changes.get("course_id", state.course_id)
+        planned_start = payload.planned_session_id is not None
+        remaining_study_seconds = None
+        resume_planned = False
+        if payload.planned_session_id is not None:
+            session = await self.repository.planned_session(payload.planned_session_id)
+            if session is None:
+                raise ApiError(404, "Study session not found.")
+            if session.focus_completed:
+                raise ApiError(409, "This study session is already complete.")
+            if state.is_running:
+                raise ApiError(
+                    409, "Pause the current timer before starting another study session."
+                )
+            course_id = session.course_id
+            mode = "Pomodoro"
+            remaining_study_seconds = math.ceil(
+                (session.planned_milliseconds - session.focus_milliseconds) / 1000
+            )
+            tracking = await self.repository.study_tracking()
+            resume_planned = (
+                tracking["sessionId"] == session.id
+                and state.mode == mode
+                and state.course_id == course_id
+                and 0 < state.time_left < state.block_duration
+            )
         if course_id is not None and await self.repository.active_course(course_id) is None:
             raise ApiError(404, "Course not found.")
         if state.is_running and course_id != state.course_id:
             raise ApiError(409, "Pause the timer before changing its course.")
         mode_changed = mode != state.mode
         resetting = not running and changes.get("time_left") == durations[mode]
-        if mode_changed or resetting:
+        if mode_changed or resetting or (planned_start and not resume_planned):
             await self.end_interval(state, now, "cancelled")
             state.is_running = False
             state.end_at = None
@@ -119,6 +158,11 @@ class TimerService:
             state.end_at = None
         state.mode = mode
         state.course_id = course_id
+        if (running and not state.is_running) or mode_changed or resetting:
+            tracking = await self.repository.study_tracking()
+            if tracking["sessionId"] != payload.planned_session_id:
+                tracking["sessionId"] = payload.planned_session_id
+                await self.repository.save_study_tracking(tracking)
         if running and not state.is_running:
             # New blocks use their mode duration; paused blocks resume the server remainder.
             remaining = (
@@ -126,6 +170,8 @@ class TimerService:
             )
             if not (0 < state.time_left < state.block_duration):
                 state.block_duration = durations[mode]
+            if remaining_study_seconds is not None:
+                remaining = min(remaining, remaining_study_seconds)
             state.time_left = min(7200, remaining)
             end = now + timedelta(seconds=state.time_left)
             state.end_at = int(end.timestamp() * 1000)
@@ -135,7 +181,9 @@ class TimerService:
                 state.active_focus_id = focus.id
         state.revision += 1
         logger.info("timer_transition mode=%s running=%s", state.mode, state.is_running)
-        return await self.persist(state)
+        saved = await self.persist(state)
+        saved.planned_session_id = (await self.repository.study_tracking())["sessionId"]
+        return saved
 
     async def focus_page(self, params: FocusListParams) -> Page[FocusResponse]:
         await self.get_timer()

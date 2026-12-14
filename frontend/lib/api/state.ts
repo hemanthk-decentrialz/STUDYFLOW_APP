@@ -1,7 +1,7 @@
 import { SetStateAction } from "react";
 import { ApiRequestError, invalidateApiRequests } from "./client";
 import { getSettings, saveSettings } from "./settings";
-import { getTimer, saveTimer } from "./timer";
+import { getTimer, saveTimer, startPlannedTimer } from "./timer";
 import { StudyFlowSettings } from "@/types/settings";
 import { TimerState } from "@/types/timer";
 import { DEFAULT_TIMER_STATE } from "@/utils/timerState";
@@ -111,13 +111,18 @@ async function saveEntry<T>(entry: Entry<T>): Promise<void> {
       if (!entry.active) return;
       entry.savedVersion = version;
       if (entry.key === "study-timer" && entry.version !== version) {
-        entry.value = { ...entry.value, revision: (saved as TimerState).revision, activeFocusId: (saved as TimerState).activeFocusId };
+        const savedTimer = saved as TimerState;
+        entry.value = {
+          ...entry.value, revision: savedTimer.revision,
+          activeFocusId: savedTimer.activeFocusId, plannedSessionId: savedTimer.plannedSessionId,
+        };
       }
       if (entry.version === version) {
         entry.value = saved;
         notify(entry);
       }
       window.dispatchEvent(new Event("studyflow-data-saved"));
+      if (entry.key === "study-timer") window.dispatchEvent(new Event("studyflow-timer-saved"));
     }
   })();
   try { await entry.saving; }
@@ -159,7 +164,35 @@ export async function refreshTimerState(): Promise<void> {
   await saveEntry(entry);
   const version = entry.version;
   const fresh = await getTimer();
-  if (entry.active && entry.version === version) { entry.value = fresh; notify(entry); }
+  if (entry.active && entry.version === version) {
+    const changed = (entry.value as TimerState).revision !== fresh.revision;
+    entry.value = fresh;
+    notify(entry);
+    if (changed) {
+      window.dispatchEvent(new Event("studyflow-data-saved"));
+      window.dispatchEvent(new Event("studyflow-timer-saved"));
+    }
+  }
+}
+
+export async function startPlannedFocus(sessionId: number): Promise<void> {
+  const entry = [...entries.values()].find((item) => item.active && item.key === "study-timer");
+  if (!entry || resetting) throw new Error("The timer is unavailable. Please try again.");
+  await loadEntry(entry);
+  await saveEntry(entry);
+  if (!entry.active || resetting) throw new Error("The timer is unavailable. Please try again.");
+  const version = entry.version;
+  const current = await getTimer();
+  if (!entry.active || resetting || entry.version !== version) {
+    throw new Error("The timer changed. Please try again.");
+  }
+  const started = await startPlannedTimer(sessionId, current.revision);
+  if (entry.active && !resetting && entry.version === version) {
+    entry.value = started;
+    notify(entry);
+  }
+  window.dispatchEvent(new Event("studyflow-data-saved"));
+  window.dispatchEvent(new Event("studyflow-timer-saved"));
 }
 
 export function discardUserState(): void {

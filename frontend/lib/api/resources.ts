@@ -15,7 +15,7 @@ export interface ResourceQuery {
 export interface ResourcePage<T> {
   items: T[]; page: number; limit: number; total: number; total_pages: number;
 }
-export type ResourceInput<T> = Omit<T, "version" | "updatedAt" | "linkedSessionCount" | "completedSessionCount">;
+export type ResourceInput<T> = Omit<T, "version" | "updatedAt" | "linkedSessionCount" | "completedSessionCount" | "focusMilliseconds" | "plannedMilliseconds">;
 export interface ResourceApi<T extends { id: number }> {
   module: ResourceModule;
   list: (query?: ResourceQuery, signal?: AbortSignal) => Promise<ResourcePage<T>>;
@@ -65,6 +65,9 @@ export function restoreResource<T>(module: ResourceModule, id: number) {
   return apiRequest<T>(`${resourcePath(module)}/${id}/restore`, { method: "POST" });
 }
 export const goalApi = mutableResourceApi<Goal>("goals");
-export const plannerApi = mutableResourceApi<StudySession>("planner");
+export const plannerApi = {
+  ...mutableResourceApi<StudySession>("planner"),
+  get: (id: number, signal?: AbortSignal) => apiRequest<StudySession>(`/api/v1/study-sessions/${id}`, { signal }),
+};
 
 export const courseApi = mutableResourceApi<Course>("courses");

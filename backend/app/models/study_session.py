@@ -1,15 +1,20 @@
 from datetime import date, datetime
+from typing import TYPE_CHECKING
 
 import sqlalchemy as sa
 from sqlalchemy import BigInteger, Boolean, Date, DateTime, Integer, String, func, text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.ext.hybrid import hybrid_property
+from sqlalchemy.orm import Mapped, column_property, mapped_column
 
 from app.db.base_class import Base
 from app.models.ownership import OwnedRecord
+from app.models.settings import STUDY_TRACKING_KEY, Settings
 from app.models.soft_delete import SoftDeleteRecord
 
 
 class StudySession(OwnedRecord, SoftDeleteRecord, Base):
+    if TYPE_CHECKING:
+        focus_milliseconds: Mapped[int]
     # Date.now() IDs need BIGINT rather than INTEGER.
     goal_id: Mapped[int | None] = mapped_column(sa.BigInteger, nullable=True)
     __table_args__ = (
@@ -42,6 +47,34 @@ class StudySession(OwnedRecord, SoftDeleteRecord, Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
     position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    @hybrid_property
+    def planned_milliseconds(self) -> int:
+        return self.duration_minutes * 60_000
+
+    @planned_milliseconds.inplace.expression
+    @classmethod
+    def _planned_milliseconds_expression(cls):
+        return sa.cast(cls.duration_minutes, sa.BigInteger) * 60_000
+
+    @hybrid_property
+    def focus_completed(self) -> bool:
+        return self.focus_milliseconds >= self.planned_milliseconds
+
+
+StudySession.focus_milliseconds = column_property(
+    sa.func.coalesce(
+        sa.select(
+            Settings.preferences[STUDY_TRACKING_KEY]["milliseconds"][
+                sa.cast(StudySession.id, sa.String)
+            ].astext.cast(sa.BigInteger)
+        )
+        .where(Settings.user_id == StudySession.user_id)
+        .correlate_except(Settings)
+        .scalar_subquery(),
+        0,
+    )
+)
 
 
 sa.Index(

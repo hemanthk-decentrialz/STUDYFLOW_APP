@@ -32,26 +32,143 @@ async def test_timer_conflicts_and_forged_fields(actor):
     )
 
 
-async def test_completion_recorded_once(actor, db):
+async def expire_focus(actor, db, started, seconds):
+    from uuid import UUID
+
+    from app.models.focus_session import FocusSession
+    from app.models.timer import Timer
+
+    async with AsyncSession(db) as session, session.begin():
+        focus = await session.scalar(
+            select(FocusSession).where(FocusSession.id == UUID(started["activeFocusId"]))
+        )
+        timer = await session.get(Timer, focus.user_id)
+        end = datetime.fromtimestamp(
+            int((datetime.now(UTC) - timedelta(seconds=1)).timestamp() * 1000) / 1000, UTC
+        )
+        focus.started_at = end - timedelta(seconds=seconds)
+        focus.planned_end_at = end
+        timer.end_at = int(end.timestamp() * 1000)
+    return await actor.request("GET", "/timers/current")
+
+
+async def test_planned_focus_completes_only_its_owned_session_and_updates_goal(
+    actor, another_actor, db
+):
+    other = await another_actor()
+    await actor.course()
+    due = (datetime.now(UTC) + timedelta(days=1)).date()
+    await actor.request(
+        "POST",
+        "/goals",
+        {"id": 7, "courseId": 1, "title": "Midterm", "deadline": due.isoformat()},
+        status=201,
+    )
+    for session_id, study_date in ((8, due), (9, due + timedelta(days=1))):
+        await actor.request(
+            "POST",
+            "/study-sessions",
+            {
+                "id": session_id,
+                "courseId": 1,
+                "goalId": 7,
+                "scheduledDate": study_date.isoformat(),
+                "time": "10:00",
+                "durationMinutes": 45,
+                "priority": "Medium",
+            },
+            status=201,
+        )
+    await other.request("GET", "/study-sessions/8", status=404)
+    request = {"expectedRevision": 0, "plannedSessionId": 8, "timer": {"isRunning": True}}
+    await other.request("PATCH", "/timers/current", request, status=404)
+    await actor.request("PATCH", "/study-sessions/8", {"completed": True}, status=422)
+    await actor.request("PATCH", "/goals/7", {"progress": 100}, status=422)
+
+    started = await actor.request("PATCH", "/timers/current", request)
+    assert started["courseId"] == 1 and started["timeLeft"] == 1500
+    assert started["plannedSessionId"] == 8
+    await actor.request(
+        "PATCH", "/timers/current", {**request, "expectedRevision": started["revision"]}, status=409
+    )
+    stopped = await expire_focus(actor, db, started, 1500)
+    await actor.request("GET", "/timers/current")
+    partial = await actor.request("GET", "/study-sessions/8")
+    assert partial["focusMilliseconds"] == 1_500_000 and not partial["completed"]
+    assert (await actor.request("GET", "/goals/7"))["progress"] == 27
+    await actor.request("PATCH", "/preferences", {"settings": {"theme": "dark"}})
+    next_block = await actor.request(
+        "PATCH", "/timers/current", {**request, "expectedRevision": stopped["revision"]}
+    )
+    assert next_block["timeLeft"] == 1200
+    stopped = await expire_focus(actor, db, next_block, 1200)
+    assert (await actor.request("GET", "/study-sessions/8"))["completed"]
+    await actor.request(
+        "PATCH", "/timers/current", {**request, "expectedRevision": stopped["revision"]}, status=409
+    )
+    standalone = await actor.request(
+        "PATCH",
+        "/timers/current",
+        {"expectedRevision": stopped["revision"], "timer": {"isRunning": True, "courseId": 1}},
+    )
+    assert standalone["plannedSessionId"] is None
+    await expire_focus(actor, db, standalone, 1500)
+    assert (await actor.request("GET", "/study-sessions/9"))["focusMilliseconds"] == 0
+    goal = await actor.request("GET", "/goals/7")
+    assert goal["progress"] == 50 and goal["completedSessionCount"] == 1
+    assert goal["focusMilliseconds"] == 2_700_000 and goal["plannedMilliseconds"] == 5_400_000
+    summary = await actor.request("GET", "/dashboards/summary")
+    assert summary["completedPlanner"] == 1 and summary["upcomingGoals"][0]["progress"] == 50
+
+
+async def test_paused_planned_focus_resumes_without_recounting_elapsed_time(actor, db):
+    from uuid import UUID
+
     from app.models.focus_session import FocusSession
     from app.models.timer import Timer
 
     await actor.course()
     await actor.request(
+        "POST",
+        "/study-sessions",
+        {"id": 8, "courseId": 1, "time": "10:00", "durationMinutes": 25},
+        status=201,
+    )
+    start = {"plannedSessionId": 8, "timer": {"isRunning": True}}
+    first = await actor.request("PATCH", "/timers/current", {**start, "expectedRevision": 0})
+    async with AsyncSession(db) as session, session.begin():
+        focus = await session.scalar(
+            select(FocusSession).where(FocusSession.id == UUID(first["activeFocusId"]))
+        )
+        timer = await session.get(Timer, focus.user_id)
+        focus.started_at -= timedelta(minutes=10)
+        focus.planned_end_at -= timedelta(minutes=10)
+        timer.end_at -= 600_000
+    paused = await actor.request(
+        "PATCH",
+        "/timers/current",
+        {"expectedRevision": first["revision"], "timer": {"isRunning": False}},
+    )
+    partial = await actor.request("GET", "/study-sessions/8")
+    assert partial["focusMilliseconds"] >= 600_000 and not partial["completed"]
+    resumed = await actor.request(
+        "PATCH", "/timers/current", {**start, "expectedRevision": paused["revision"]}
+    )
+    assert resumed["timeLeft"] == paused["timeLeft"]
+    await expire_focus(actor, db, resumed, resumed["timeLeft"])
+    session = await actor.request("GET", "/study-sessions/8")
+    assert session["completed"]
+    assert 1_500_000 <= session["focusMilliseconds"] < 1_501_000
+
+
+async def test_completion_recorded_once(actor, db):
+    await actor.course()
+    started = await actor.request(
         "PATCH",
         "/timers/current",
         {"expectedRevision": 0, "timer": {"isRunning": True, "courseId": 1}},
     )
-    async with AsyncSession(db) as session, session.begin():
-        timer = (await session.scalars(select(Timer))).one()
-        focus = (await session.scalars(select(FocusSession))).one()
-        end = datetime.fromtimestamp(
-            int((datetime.now(UTC) - timedelta(seconds=1)).timestamp() * 1000) / 1000, UTC
-        )
-        focus.started_at = end - timedelta(minutes=25)
-        focus.planned_end_at = end
-        timer.end_at = int(end.timestamp() * 1000)
-    first = await actor.request("GET", "/timers/current")
+    first = await expire_focus(actor, db, started, 1500)
     second = await actor.request("GET", "/timers/current")
     assert first["completedSessions"] == second["completedSessions"] == 1
     assert first["timeLeft"] == 0 and first["isRunning"] is False
@@ -126,6 +243,48 @@ async def test_reset_is_owner_scoped_and_preserves_preferences(actor, another_ac
     assert await actor.request("GET", "/users/me")
 
 
+async def test_weekly_schedule_is_atomic_and_occurrences_can_move_independently(actor):
+    await actor.course()
+    base = {
+        "id": 20,
+        "courseId": 1,
+        "scheduledDate": "2026-12-28",
+        "time": "18:30",
+        "durationMinutes": 45,
+    }
+    await actor.request(
+        "POST", "/study-sessions", {**base, "id": 99, "scheduledDate": "2027-01-04"}, status=201
+    )
+    payload = {**base, "repeatIds": [21, 22]}
+    await actor.request("POST", "/study-sessions", payload, status=409)
+    await actor.request("GET", "/study-sessions/20", status=404)
+    await actor.request("DELETE", "/study-sessions/99", status=204)
+    first = await actor.request("POST", "/study-sessions", payload, status=201)
+    assert first["id"] == 20
+    moved = await actor.request(
+        "PATCH", "/study-sessions/21", {"scheduledDate": "2027-01-07", "time": "19:30"}
+    )
+    assert moved["scheduledDate"] == "2027-01-07" and moved["time"] == "19:30"
+    assert (await actor.request("GET", "/study-sessions/22"))["scheduledDate"] == "2027-01-11"
+    week = await actor.request(
+        "GET", "/study-sessions", params={"date_from": "2027-01-04", "date_to": "2027-01-10"}
+    )
+    assert [session["id"] for session in week["items"]] == [21]
+
+
+async def test_dashboard_first_course_uses_current_account_and_active_courses(actor, another_actor):
+    other = await another_actor()
+    await other.course()
+    empty = await actor.request("GET", "/dashboards/summary")
+    assert empty["firstCourseId"] is None and empty["plannerCount"] == 0
+
+    await actor.course(resource_id=7)
+    ready = await actor.request("GET", "/dashboards/summary")
+    assert ready["firstCourseId"] == 7 and ready["plannerCount"] == 0
+    await actor.request("DELETE", "/courses/7", status=204)
+    assert (await actor.request("GET", "/dashboards/summary"))["firstCourseId"] is None
+
+
 async def test_dashboard_reminders_summary_and_health(actor):
     await actor.course()
     summary = await actor.request(
@@ -139,12 +298,19 @@ async def test_dashboard_reminders_summary_and_health(actor):
     assert response.status_code == 200
 
 
-async def test_due_reminder_excludes_completed_sessions(actor):
+async def test_due_reminder_excludes_completed_sessions(actor, db):
     await actor.course()
     await actor.request(
         "PATCH",
         "/preferences",
-        {"settings": {"sessionReminders": True, "timeZone": "UTC", "reminderLeadMinutes": 15}},
+        {
+            "settings": {
+                "sessionReminders": True,
+                "timeZone": "UTC",
+                "reminderLeadMinutes": 15,
+                "focusMinutes": 30,
+            }
+        },
     )
     due = datetime.now(UTC) + timedelta(minutes=10)
     await actor.request(
@@ -162,7 +328,12 @@ async def test_due_reminder_excludes_completed_sessions(actor):
         status=201,
     )
     assert len(await actor.request("GET", "/reminders")) == 1
-    await actor.request("PATCH", "/study-sessions/2", {"completed": True})
+    started = await actor.request(
+        "PATCH",
+        "/timers/current",
+        {"expectedRevision": 0, "plannedSessionId": 2, "timer": {"isRunning": True}},
+    )
+    await expire_focus(actor, db, started, 1800)
     assert await actor.request("GET", "/reminders") == []
 
 
@@ -229,9 +400,7 @@ async def test_completed_focus_course_choices_are_owned_searchable_and_paginated
                     outcome=outcome,
                 )
             )
-    first = await actor.request(
-        "GET", "/courses?has_completed_focus=true&sort_by=title&limit=1"
-    )
+    first = await actor.request("GET", "/courses?has_completed_focus=true&sort_by=title&limit=1")
     second = await actor.request(
         "GET", "/courses?has_completed_focus=true&sort_by=title&limit=1&page=2"
     )

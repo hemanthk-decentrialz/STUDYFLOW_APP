@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 
 import sqlalchemy as sa
 from sqlalchemy import BigInteger, Date, Integer, String
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, column_property, mapped_column
 
 from app.db.base_class import Base
@@ -15,6 +16,8 @@ class Goal(OwnedRecord, SoftDeleteRecord, Base):
     if TYPE_CHECKING:
         linked_session_count: Mapped[int]
         completed_session_count: Mapped[int]
+        planned_milliseconds: Mapped[int]
+        focus_milliseconds: Mapped[int]
     __table_args__ = (
         sa.UniqueConstraint("id", "user_id", "course_id", name="uq_goal_id_owner_course"),
         sa.ForeignKeyConstraint(
@@ -34,6 +37,24 @@ class Goal(OwnedRecord, SoftDeleteRecord, Base):
     created_at: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
     )
+
+    @hybrid_property
+    def plan_progress(self) -> int:
+        if not self.planned_milliseconds:
+            return 0
+        return self.focus_milliseconds * 100 // self.planned_milliseconds
+
+    @plan_progress.inplace.expression
+    @classmethod
+    def _plan_progress_expression(cls):
+        return sa.cast(
+            sa.func.floor(
+                sa.cast(cls.focus_milliseconds, sa.Numeric)
+                * 100
+                / sa.func.greatest(cls.planned_milliseconds, 1)
+            ),
+            sa.Integer,
+        )
 
 
 sa.Index(
@@ -81,10 +102,29 @@ Goal.completed_session_count = column_property(
         StudySession.user_id == Goal.user_id,
         StudySession.goal_id == Goal.id,
         StudySession.deleted_at.is_(None),
-        StudySession.completed.is_(True),
+        StudySession.focus_completed.is_(True),
     )
     .correlate_except(StudySession)
     .scalar_subquery()
+)
+
+
+def linked_session_total(value):
+    return column_property(
+        sa.select(sa.cast(sa.func.coalesce(sa.func.sum(value), 0), sa.BigInteger))
+        .where(
+            StudySession.user_id == Goal.user_id,
+            StudySession.goal_id == Goal.id,
+            StudySession.deleted_at.is_(None),
+        )
+        .correlate_except(StudySession)
+        .scalar_subquery()
+    )
+
+
+Goal.planned_milliseconds = linked_session_total(StudySession.planned_milliseconds)
+Goal.focus_milliseconds = linked_session_total(
+    sa.func.least(StudySession.focus_milliseconds, StudySession.planned_milliseconds)
 )
 
 

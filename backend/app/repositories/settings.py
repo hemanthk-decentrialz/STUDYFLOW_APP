@@ -15,6 +15,7 @@ from sqlalchemy import (
     literal,
     select,
     union_all,
+    update,
 )
 from sqlalchemy.dialects.postgresql import insert
 
@@ -22,7 +23,7 @@ from app.models.course import Course
 from app.models.focus_session import FocusSession
 from app.models.goal import Goal
 from app.models.note import Note
-from app.models.settings import Settings
+from app.models.settings import STUDY_TRACKING_KEY, Settings
 from app.models.study_session import StudySession
 from app.models.timer import Timer
 from app.repositories.owned import OwnedRepository
@@ -42,7 +43,10 @@ class SettingsRepository(OwnedRepository):
         )
         statement = statement.on_conflict_do_update(
             index_elements=[Settings.user_id],
-            set_={"theme": settings.theme, "preferences": settings.preferences},
+            set_={
+                "theme": settings.theme,
+                "preferences": Settings.preferences.op("||")(statement.excluded.preferences),
+            },
         ).returning(Settings)
         return (
             await self.session.scalars(statement.execution_options(populate_existing=True))
@@ -53,6 +57,11 @@ class SettingsRepository(OwnedRepository):
         await self.lock_owner(allow_reset=allow_reset)
         for model in (Timer, FocusSession, StudySession, Note, Goal, Course):
             await self.session.execute(delete(model).where(model.user_id == self.user_id))
+        await self.session.execute(
+            update(Settings)
+            .where(Settings.user_id == self.user_id)
+            .values(preferences=Settings.preferences.delete_path([STUDY_TRACKING_KEY]))
+        )
         await self.session.flush()
 
     async def deleted_page(
@@ -127,7 +136,7 @@ class SettingsRepository(OwnedRepository):
                 ).where(
                     StudySession.user_id == self.user_id,
                     StudySession.deleted_at.is_(None),
-                    StudySession.completed.is_(False),
+                    StudySession.focus_completed.is_(False),
                     StudySession.scheduled_date.between(first_date, last_date),
                     due >= now - timedelta(minutes=1),
                     due <= now + timedelta(minutes=lead),
@@ -144,7 +153,6 @@ class SettingsRepository(OwnedRepository):
                 ).where(
                     Goal.user_id == self.user_id,
                     Goal.deleted_at.is_(None),
-                    Goal.progress < 100,
                     Goal.deadline.between(first_date, last_date),
                     due >= now - timedelta(minutes=1),
                     due <= now + timedelta(minutes=lead),

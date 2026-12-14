@@ -1,4 +1,5 @@
 import logging
+from datetime import timedelta
 
 from pydantic import BaseModel
 
@@ -18,7 +19,7 @@ from app.repositories.resources import (
 from app.schemas.courses import CourseResponse
 from app.schemas.goals import GoalResponse
 from app.schemas.notes import NotePatch, NoteResponse
-from app.schemas.planner import StudySessionResponse
+from app.schemas.planner import StudySessionCreate, StudySessionResponse
 from app.schemas.resources import Page, ResourceListParams
 
 logger = logging.getLogger("studyflow.resources")
@@ -153,6 +154,19 @@ class MutableResourceService[ModelT: Resource, ResponseT: BaseModel](
 class PlannerService(MutableResourceService[StudySession, StudySessionResponse]):
     def __init__(self, repository: PlannerRepository) -> None:
         super().__init__(repository, StudySessionResponse)
+
+    async def create_schedule(self, payload: StudySessionCreate) -> StudySessionResponse:
+        first = await self.create_resource(payload)
+        if payload.scheduled_date is not None:
+            for week, session_id in enumerate(payload.repeat_ids, start=1):
+                occurrence = payload.model_copy(
+                    update={
+                        "id": session_id,
+                        "scheduled_date": payload.scheduled_date + timedelta(weeks=week),
+                    }
+                )
+                await self.create_resource(occurrence)
+        return first
 
 
 class NoteService(ResourceService[Note, NoteResponse]):

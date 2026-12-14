@@ -1,0 +1,64 @@
+name: studyflow
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: studyflow
+      POSTGRES_USER: studyflow
+      POSTGRES_PASSWORD: "${STUDYFLOW_DB_PASSWORD:?Set STUDYFLOW_DB_PASSWORD in .env.docker}"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "studyflow", "-d", "studyflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: development
+      DATABASE_URL: "postgresql+asyncpg://studyflow:${STUDYFLOW_DB_PASSWORD:?Set STUDYFLOW_DB_PASSWORD in .env.docker}@db:5432/studyflow"
+      API_ORIGIN: "http://localhost:${STUDYFLOW_API_PORT:-8000}"
+      ALLOWED_ORIGINS: '["http://localhost:${STUDYFLOW_WEB_PORT:-3000}","http://127.0.0.1:${STUDYFLOW_WEB_PORT:-3000}"]'
+      TRUSTED_HOSTS: '["backend","localhost","127.0.0.1"]'
+      SESSION_COOKIE_NAME: studyflow_docker_session
+      COOKIE_SECURE: "false"
+      DOCS_ENABLED: "true"
+      WATCHFILES_FORCE_POLLING: "true"
+    volumes:
+      - ./backend/app:/app/app:ro
+      - ./backend/alembic:/app/alembic:ro
+    ports:
+      - "127.0.0.1:${STUDYFLOW_API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      BACKEND_URL: http://backend:8000
+      WATCHPACK_POLLING: "true"
+    volumes:
+      - ./frontend/app:/app/app:ro
+      - ./frontend/components:/app/components:ro
+      - ./frontend/context:/app/context:ro
+      - ./frontend/hooks:/app/hooks:ro
+      - ./frontend/lib:/app/lib:ro
+      - ./frontend/types:/app/types:ro
+      - ./frontend/utils:/app/utils:ro
+    ports:
+      - "127.0.0.1:${STUDYFLOW_WEB_PORT:-3000}:3000"
+
+volumes:
+  postgres_data:

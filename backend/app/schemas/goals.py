@@ -1,11 +1,11 @@
 from datetime import date
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.resources import RequestModel, ResourcePatch, SafeId, Title, parse_calendar_date
 
-Progress = Annotated[int, Field(strict=True, ge=0, le=100)]
+InitialProgress = Annotated[int, Field(strict=True, ge=0, le=0)]
 
 
 class GoalCreate(RequestModel):
@@ -20,18 +20,19 @@ class GoalCreate(RequestModel):
     deadline: date = Field(
         description="Calendar deadline in YYYY-MM-DD format; overdue dates remain valid."
     )
-    progress: Progress = 0
+    progress: InitialProgress = 0
     _deadline = field_validator("deadline", mode="before")(parse_calendar_date)
 
 
 class GoalPatch(ResourcePatch):
     title: Title | None = None
     deadline: date | None = None
-    progress: Progress | None = None
     _deadline = field_validator("deadline", mode="before")(parse_calendar_date)
 
 
 class GoalResponse(BaseModel):
+    focus_milliseconds: int = Field(default=0, serialization_alias="focusMilliseconds")
+    planned_milliseconds: int = Field(default=0, serialization_alias="plannedMilliseconds")
     linked_session_count: int = Field(default=0, serialization_alias="linkedSessionCount")
     completed_session_count: int = Field(default=0, serialization_alias="completedSessionCount")
     course_id: int = Field(serialization_alias="courseId")
@@ -42,4 +43,4 @@ class GoalResponse(BaseModel):
     deadline: date = Field(
         description="Calendar deadline in YYYY-MM-DD format; overdue dates remain valid."
     )
-    progress: int
+    progress: int = Field(validation_alias=AliasChoices("plan_progress", "progress"))

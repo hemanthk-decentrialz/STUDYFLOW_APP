@@ -24,6 +24,7 @@ class DashboardService:
         now = datetime.now(ZoneInfo(time_zone))
         today = await self.repository.today_data(now.date(), now.strftime("%H:%M"))
         result = DashboardSummary(
+            firstCourseId=counts["first_course_id"],
             date=now.date(),
             timeZone=time_zone,
             todaySessions=[StudySessionResponse.model_validate(item) for item in today["sessions"]],

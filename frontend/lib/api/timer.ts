@@ -15,6 +15,13 @@ export function saveTimer(snapshot: TimerPatch) {
     body: { expectedRevision: snapshot.revision, timer: { mode: snapshot.mode, timeLeft: snapshot.timeLeft, isRunning: snapshot.isRunning, courseId: snapshot.courseId } },
   });
 }
+
+export function startPlannedTimer(plannedSessionId: number, expectedRevision: number) {
+  return apiRequest<TimerState>("/api/v1/timers/current", {
+    method: "PATCH",
+    body: { expectedRevision, plannedSessionId, timer: { isRunning: true } },
+  });
+}
 export function getFocusSummary(zone: string, signal?: AbortSignal) {
   return apiRequest<FocusSummary>(`/api/v1/focus-sessions/summary?time_zone=${encodeURIComponent(zone)}`, { signal });
 }

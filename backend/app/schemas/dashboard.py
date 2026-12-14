@@ -22,6 +22,7 @@ class DashboardQuery(RequestModel):
 
 
 class DashboardSummary(BaseModel):
+    firstCourseId: int | None = None
     plannerCount: int
     completedGoals: int
     pendingGoals: int

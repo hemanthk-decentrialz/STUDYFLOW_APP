@@ -16,7 +16,7 @@ pytestmark = pytest.mark.integration
         (
             "goals",
             {"title": "Learn SQL", "deadline": "2027-01-01", "progress": 0},
-            {"progress": 40},
+            {"title": "Review SQL"},
         ),
         (
             "study-sessions",
@@ -27,7 +27,7 @@ pytestmark = pytest.mark.integration
                 "priority": "High",
                 "completed": False,
             },
-            {"completed": True},
+            {"durationMinutes": 45},
         ),
     ],
 )

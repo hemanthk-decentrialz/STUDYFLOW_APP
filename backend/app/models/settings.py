@@ -7,6 +7,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base_class import Base
 from app.models.ownership import OwnedRecord
 
+STUDY_TRACKING_KEY = "studyTracking"
+
 
 class Settings(OwnedRecord, Base):
     theme: Mapped[str] = mapped_column(String(5), nullable=False)

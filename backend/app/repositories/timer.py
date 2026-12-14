@@ -1,6 +1,7 @@
 import logging
 from datetime import datetime, timedelta
 from decimal import Decimal
+from typing import TypedDict
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, func, select
@@ -8,13 +9,46 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.models.course import Course
 from app.models.focus_session import FocusSession
+from app.models.settings import STUDY_TRACKING_KEY, Settings
+from app.models.study_session import StudySession
 from app.models.timer import Timer
 from app.repositories.owned import OwnedRepository
 
 logger = logging.getLogger("studyflow.repositories.timer")
 
 
+class StudyTracking(TypedDict):
+    sessionId: int | None
+    milliseconds: dict[str, int]
+
+
 class TimerRepository(OwnedRepository):
+    async def study_tracking(self) -> StudyTracking:
+        tracking = await self.session.scalar(
+            select(Settings.preferences[STUDY_TRACKING_KEY]).where(Settings.user_id == self.user_id)
+        )
+        return tracking or {"sessionId": None, "milliseconds": {}}
+
+    async def save_study_tracking(self, tracking: StudyTracking) -> None:
+        statement = insert(Settings).values(
+            user_id=self.user_id, theme="light", preferences={STUDY_TRACKING_KEY: tracking}
+        )
+        await self.session.execute(
+            statement.on_conflict_do_update(
+                index_elements=[Settings.user_id],
+                set_={"preferences": Settings.preferences.op("||")(statement.excluded.preferences)},
+            )
+        )
+
+    async def planned_session(self, session_id: int) -> StudySession | None:
+        return await self.session.scalar(
+            select(StudySession).where(
+                StudySession.id == session_id,
+                StudySession.user_id == self.user_id,
+                StudySession.deleted_at.is_(None),
+            )
+        )
+
     async def get(self) -> Timer | None:
         logger.debug("repository_operation operation=get")
         return await self.session.scalar(select(Timer).where(Timer.user_id == self.user_id))

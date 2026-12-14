@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Button, { EditIconButton } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import ResourceControls from "@/components/ui/ResourceControls";
@@ -30,23 +31,33 @@ function CourseCard({ course, onSave, onDelete, disabled }: {
   </Card>;
 }
 
-export default function CoursesPage() {
+function CoursesPageContent() {
+  const router = useRouter();
+  const setup = useSearchParams().get("setup") === "1";
   const resources = useResourceList(courseApi);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   async function create(event: FormEvent) {
     event.preventDefault();
-    try { await resources.create({ id: Date.now(), title, description }); setTitle(""); setDescription(""); } catch { /* Shared feedback retains the draft. */ }
+    try {
+      const course = await resources.create({ id: Date.now(), title, description });
+      if (setup) router.push(`/planner?setup=1&course_id=${course.id}`);
+      else { setTitle(""); setDescription(""); }
+    } catch { /* Shared feedback retains the draft. */ }
   }
   return <div>
     <ResourceControls title="Courses" description="One home for each subject you study. Connect its sessions, notes and goals." module="courses" query={resources.query} data={resources.data} onChange={resources.setQuery} loading={resources.loading} error={resources.error} retry={resources.retry} />
-    <div className="workspace-grid"><Card className="form-panel"><h2 className="text-lg font-semibold mb-5">Add a course</h2><form className="space-y-4" onSubmit={create}>
+    <div className="workspace-grid"><Card className="form-panel"><h2 className="text-lg font-semibold mb-5">{setup ? "Add your first course" : "Add a course"}</h2><form className="space-y-4" onSubmit={create}>
       <label className="block text-sm">Course name<input required maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Calculus II" className="input-theme w-full rounded-lg p-3 mt-2" /></label>
       <label className="block text-sm">Description <span className="text-muted">(optional)</span><textarea maxLength={2000} rows={3} value={description} onChange={(event) => setDescription(event.target.value)} className="input-theme w-full rounded-lg p-3 mt-2" /></label>
-      <Button type="submit" disabled={resources.loading}>Create course</Button>
+      <Button type="submit" disabled={resources.loading}>{setup ? "Save and plan a study block" : "Create course"}</Button>
     </form></Card><div className="course-library">
         {!resources.loading && !resources.items.length && <div className="today-empty"><h2 className="font-semibold">Build your study library.</h2><p>Add a course, then plan sessions, collect notes and set goals within it.</p></div>}
         {resources.items.map((course) => <CourseCard key={course.id} course={course} disabled={resources.loading} onSave={resources.patch} onDelete={resources.remove} />)}
       </div></div>
   </div>;
+}
+
+export default function CoursesPage() {
+  return <Suspense fallback={<p role="status">Loading courses...</p>}><CoursesPageContent /></Suspense>;
 }

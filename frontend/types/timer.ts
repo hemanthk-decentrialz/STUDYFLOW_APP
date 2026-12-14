@@ -8,6 +8,7 @@ export interface TimerState {
   blockDuration: number;
   courseId: number | null;
   activeFocusId: string | null;
+  plannedSessionId?: number | null;
   mode: TimerMode;
   timeLeft: number;
   isRunning: boolean;

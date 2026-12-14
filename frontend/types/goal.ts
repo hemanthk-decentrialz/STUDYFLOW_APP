@@ -7,4 +7,6 @@ export interface Goal {
   subject: string;
   deadline: string;
   progress: number;
+  focusMilliseconds?: number;
+  plannedMilliseconds?: number;
 }

@@ -10,4 +10,5 @@ export interface StudySession {
   durationMinutes: number;
   priority: Priority;
   completed: boolean;
+  focusMilliseconds?: number;
 }

@@ -19,3 +19,8 @@ export function formatClock(value: string, timeFormat: StudyFlowSettings["timeFo
   if (timeFormat === "24h") return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
   return `${hours % 12 || 12}:${String(minutes).padStart(2, "0")} ${hours >= 12 ? "PM" : "AM"}`;
 }
+
+export function formatStudyTime(focusMilliseconds: number | undefined, plannedMinutes: number): string {
+  const minutes = Math.min(plannedMinutes, Math.floor((focusMilliseconds ?? 0) / 60_000));
+  return `${minutes} of ${plannedMinutes} min studied`;
+}

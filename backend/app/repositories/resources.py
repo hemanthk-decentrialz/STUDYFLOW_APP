@@ -218,7 +218,9 @@ class ResourceRepository[ModelT: Resource](OwnedRepository):
             elif name == "goal_id" and self.model is Goal:
                 conditions.append(Goal.id == value)
             elif name == "completed" and self.model is Goal:
-                conditions.append(Goal.progress == 100 if value else Goal.progress < 100)
+                conditions.append(Goal.plan_progress == 100 if value else Goal.plan_progress < 100)
+            elif name == "completed" and self.model is StudySession:
+                conditions.append(StudySession.focus_completed.is_(value))
             elif name in {"date_from", "date_to"} and self.model is StudySession:
                 conditions.append(
                     StudySession.scheduled_date >= value
@@ -226,7 +228,7 @@ class ResourceRepository[ModelT: Resource](OwnedRepository):
                     else StudySession.scheduled_date <= value
                 )
             elif name in {"progress_min", "progress_max", "deadline_from", "deadline_to"}:
-                field = "progress" if name.startswith("progress") else "deadline"
+                field = "plan_progress" if name.startswith("progress") else "deadline"
                 column = getattr(self.model, field)
                 conditions.append(
                     column >= value if name.endswith(("min", "from")) else column <= value
@@ -242,6 +244,10 @@ class ResourceRepository[ModelT: Resource](OwnedRepository):
             or 0
         )
         column = getattr(self.model, sort_by)
+        if self.model is Goal and sort_by == "progress":
+            column = Goal.plan_progress
+        if self.model is StudySession and sort_by == "completed":
+            column = StudySession.focus_completed
         if self.model is Course and sort_by == "title" and filters.get("has_completed_focus"):
             column = func.lower(column)
         if self.model is StudySession and sort_by == "priority":

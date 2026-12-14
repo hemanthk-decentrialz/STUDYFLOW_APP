@@ -53,6 +53,12 @@ export default function useResourceList<T extends { id: number }, Patch = Partia
   }
 
   useEffect(() => { const refresh = () => setRevision((value) => value + 1); window.addEventListener("studyflow-resource-restored", refresh); return () => window.removeEventListener("studyflow-resource-restored", refresh); }, []);
+  useEffect(() => {
+    if (api.module !== "planner" && api.module !== "goals") return;
+    const refresh = () => setRevision((value) => value + 1);
+    window.addEventListener("studyflow-timer-saved", refresh);
+    return () => window.removeEventListener("studyflow-timer-saved", refresh);
+  }, [api.module]);
   const data = result?.userId === user?.id ? result?.data : undefined;
   return {
     items: data?.items ?? [], data, query, setQuery, loading: loading || authLoading || pending > 0, error,

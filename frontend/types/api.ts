@@ -15,6 +15,7 @@ export type ApiResponse<T> =
   | ApiFailure;
 
 export interface DashboardSummary {
+  firstCourseId: number | null;
   date: string;
   timeZone: string;
   todaySessions: import("./planner").StudySession[];

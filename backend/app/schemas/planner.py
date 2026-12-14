@@ -1,7 +1,15 @@
-from datetime import date
-from typing import Annotated, Literal
+from datetime import date, timedelta
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import (
+    AliasChoices,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from app.schemas.resources import RequestModel, ResourcePatch, SafeId, Title, parse_calendar_date
 
@@ -28,7 +36,23 @@ class StudySessionCreate(RequestModel):
     duration_minutes: Duration = Field(default=60, alias="durationMinutes")
     priority: Priority = "Medium"
     completed: bool = Field(default=False, strict=True)
+    repeat_ids: list[SafeId] = Field(
+        default_factory=list, alias="repeatIds", max_length=11, exclude=True
+    )
     _date = field_validator("scheduled_date", mode="before")(parse_calendar_date)
+
+    @model_validator(mode="after")
+    def valid_schedule(self) -> Self:
+        if self.completed:
+            raise ValueError("Study blocks are completed by recording focus time.")
+        if not self.repeat_ids:
+            return self
+        last_start = date.max - timedelta(weeks=len(self.repeat_ids))
+        if self.scheduled_date is None or self.scheduled_date > last_start:
+            raise ValueError("Choose a valid start date for the weekly study sessions.")
+        if len({self.id, *self.repeat_ids}) != len(self.repeat_ids) + 1:
+            raise ValueError("This weekly schedule contains duplicate sessions.")
+        return self
 
 
 class StudySessionPatch(ResourcePatch):
@@ -40,7 +64,6 @@ class StudySessionPatch(ResourcePatch):
     time: StudyTime | None = None
     duration_minutes: Duration | None = Field(default=None, alias="durationMinutes")
     priority: Priority | None = None
-    completed: bool | None = Field(default=None, strict=True)
 
 
 class StudySessionResponse(BaseModel):
@@ -53,4 +76,5 @@ class StudySessionResponse(BaseModel):
     scheduled_date: date | None = Field(default=None, serialization_alias="scheduledDate")
     duration_minutes: int = Field(serialization_alias="durationMinutes")
     priority: Priority
-    completed: bool
+    completed: bool = Field(validation_alias=AliasChoices("focus_completed", "completed"))
+    focus_milliseconds: int = Field(default=0, serialization_alias="focusMilliseconds")

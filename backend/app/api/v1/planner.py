@@ -19,7 +19,7 @@ ResourceId = Annotated[int, Path(gt=0, le=9_007_199_254_740_991)]
 async def create_resource(
     payload: StudySessionCreate, service: Service
 ) -> ApiSuccess[StudySessionResponse]:
-    return ApiSuccess(ok=True, data=await service.create_resource(payload))
+    return ApiSuccess(ok=True, data=await service.create_schedule(payload))
 
 
 @router.get("", response_model=ApiSuccess[Page[StudySessionResponse]])
@@ -27,6 +27,16 @@ async def list_resources(
     service: Service, params: Annotated[PlannerListParams, Query()]
 ) -> ApiSuccess[Page[StudySessionResponse]]:
     return ApiSuccess(ok=True, data=await service.list_resources(params))
+
+
+@router.get("/{resource_id}", response_model=ApiSuccess[StudySessionResponse])
+async def get_resource(
+    resource_id: ResourceId, service: Service
+) -> ApiSuccess[StudySessionResponse]:
+    return ApiSuccess(
+        ok=True,
+        data=StudySessionResponse.model_validate(await service.require_resource(resource_id)),
+    )
 
 
 @router.patch(

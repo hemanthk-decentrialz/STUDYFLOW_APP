@@ -14,6 +14,7 @@ class TimerState(BaseModel):
 
     course_id: int | None = Field(default=None, alias="courseId")
     active_focus_id: UUID | None = Field(default=None, alias="activeFocusId")
+    planned_session_id: SafeId | None = Field(default=None, alias="plannedSessionId")
     block_duration: int = Field(default=1500, ge=60, le=7200, alias="blockDuration")
     revision: int = 0
     mode: TimerMode = "Pomodoro"
@@ -62,6 +63,15 @@ class TimerPatchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     expected_revision: int = Field(alias="expectedRevision", strict=True, ge=0)
     timer: TimerPatch
+    planned_session_id: SafeId | None = Field(default=None, alias="plannedSessionId")
+
+    @model_validator(mode="after")
+    def planned_start_only(self) -> Self:
+        if self.planned_session_id is not None and (
+            self.timer.is_running is not True or self.timer.model_fields_set != {"is_running"}
+        ):
+            raise ValueError("Start a planned study session without changing other timer settings.")
+        return self
 
 
 class FocusListParams(RequestModel):

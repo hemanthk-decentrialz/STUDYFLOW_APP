@@ -700,7 +700,6 @@ a {
 .header-logout,
 .resource-filter-reset,
 .resource-filter-close,
-.planner-complete,
 .timer-modes button {
   --control-ink: var(--secondary);
 }
@@ -1760,6 +1759,63 @@ button:disabled {
   gap: 17px 14px;
 }
 
+.planner-view-switch button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.weekly-agenda {
+  min-width: 0;
+  align-self: start;
+}
+
+.weekly-agenda-header,
+.weekly-agenda-session {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.weekly-agenda-header .course-links {
+  margin-top: 0;
+}
+
+.weekly-agenda-days {
+  display: grid;
+  margin-top: 16px;
+}
+
+.weekly-agenda-days > li {
+  border-top: 1px solid var(--border);
+  padding-block: 12px;
+}
+
+.weekly-agenda-items > li {
+  padding-top: 8px;
+  overflow-wrap: anywhere;
+}
+
+.weekly-agenda-move fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  margin-block: 8px;
+}
+
+.weekly-agenda-move label {
+  display: grid;
+  gap: 4px;
+  font-size: .8rem;
+}
+
+.weekly-agenda-move input {
+  padding: 8px;
+  border-radius: var(--radius-control);
+}
+
 .planner-fields > .study-picker,
 .planner-fields > label:first-child,
 .planner-fields > .study-button,
@@ -1861,30 +1917,6 @@ button:disabled {
   font-weight: 650;
 }
 
-.goal-progress-scale {
-  display: flex;
-  justify-content: space-between;
-  color: var(--secondary);
-  font-size: .65rem;
-  margin-top: 7px;
-}
-
-.goal-manual {
-  display: block;
-  margin-top: 18px;
-  font-size: .72rem;
-  color: var(--secondary);
-}
-
-input[type=range] {
-  accent-color: var(--primary);
-}
-
-.goal-manual input {
-  width: 100%;
-  margin-top: 10px;
-}
-
 .planner-list {
   min-width: 0;
   display: grid;
@@ -1913,23 +1945,6 @@ input[type=range] {
   font-size: 1.05rem;
   font-weight: 650;
   overflow-wrap: anywhere;
-}
-
-.planner-complete {
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  font-size: .75rem;
-}
-
-.planner-complete[aria-pressed=true] {
-  --control-bg: var(--success);
-  --control-ink: var(--on-success);
-  --control-hover-bg: var(--success);
-  --control-hover-ink: var(--on-success);
 }
 
 .planner-priority {
