@@ -1,15 +1,12 @@
 {
   "info": {
-    "name": "Studyflow local API workflow",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Run sequentially against a disposable account. Uses Postman cookie jar, no Bearer token. Change email before repeating; example IDs must be unused. Reset endpoints are intentionally excluded from the default run."
-  },
-  "auth": {
-    "type": "noauth"
+    "name": "Studyflow | local API walkthrough",
+    "description": "Run in order with a fresh account and the Studyflow local environment. Covers cookie auth, a note edit conflict, deadline-linked Focus, and recovery from deletion.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "01 Register disposable account",
+      "name": "Register a disposable student",
       "request": {
         "method": "POST",
         "header": [
@@ -18,7 +15,17 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/api/v1/users",
+        "url": {
+          "raw": "{{base_url}}/api/v1/users",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "users"
+          ]
+        },
         "body": {
           "mode": "raw",
           "raw": "{\n  \"name\": \"API Student\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
@@ -35,14 +42,14 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+              "pm.test(\"Returns HTTP 201\", () => pm.response.to.have.status(201));"
             ]
           }
         }
       ]
     },
     {
-      "name": "02 Login (stores session cookie)",
+      "name": "Sign in and save the session cookie",
       "request": {
         "method": "POST",
         "header": [
@@ -51,7 +58,17 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/api/v1/sessions",
+        "url": {
+          "raw": "{{base_url}}/api/v1/sessions",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "sessions"
+          ]
+        },
         "body": {
           "mode": "raw",
           "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
@@ -68,18 +85,29 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+              "pm.test(\"Returns HTTP 201\", () => pm.response.to.have.status(201));"
             ]
           }
         }
       ]
     },
     {
-      "name": "03 Current user",
+      "name": "Verify the signed-in account",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{base_url}}/api/v1/users/me"
+        "url": {
+          "raw": "{{base_url}}/api/v1/users/me",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "users",
+            "me"
+          ]
+        }
       },
       "event": [
         {
@@ -87,14 +115,15 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.test(\"Uses the selected account\", () => { pm.expect(pm.response.json().data.email).to.equal(pm.environment.get(\"email\")); });"
             ]
           }
         }
       ]
     },
     {
-      "name": "04 Create course",
+      "name": "Create a database course",
       "request": {
         "method": "POST",
         "header": [
@@ -103,10 +132,20 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/api/v1/courses",
+        "url": {
+          "raw": "{{base_url}}/api/v1/courses",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "courses"
+          ]
+        },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"id\": 9001,\n  \"title\": \"API PostgreSQL\",\n  \"description\": \"Manual test course\"\n}",
+          "raw": "{\n  \"id\": 9001,\n  \"title\": \"Databases\",\n  \"description\": \"Course for the API walkthrough\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -120,14 +159,14 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+              "pm.test(\"Returns HTTP 201\", () => pm.response.to.have.status(201));"
             ]
           }
         }
       ]
     },
     {
-      "name": "05 Create note",
+      "name": "Save a note about joins",
       "request": {
         "method": "POST",
         "header": [
@@ -136,10 +175,20 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/api/v1/notes",
+        "url": {
+          "raw": "{{base_url}}/api/v1/notes",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "notes"
+          ]
+        },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"id\": 9002,\n  \"courseId\": 9001,\n  \"title\": \"API joins\",\n  \"content\": \"Inner and outer joins\"\n}",
+          "raw": "{\n  \"id\": 9002,\n  \"courseId\": 9001,\n  \"title\": \"Join revision notes\",\n  \"content\": \"Compare the results of inner and left joins.\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -153,18 +202,46 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+              "pm.test(\"Returns HTTP 201\", () => pm.response.to.have.status(201));"
             ]
           }
         }
       ]
     },
     {
-      "name": "06 Search and paginate notes",
+      "name": "Find the note with a course and search filter",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{base_url}}/api/v1/notes?search=joins&course_id=9001&sort_by=title&order=asc&page=1&limit=10"
+        "url": {
+          "raw": "{{base_url}}/api/v1/notes?course_id=9001&search=join&page=1&limit=10",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "notes"
+          ],
+          "query": [
+            {
+              "key": "course_id",
+              "value": "9001"
+            },
+            {
+              "key": "search",
+              "value": "join"
+            },
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "10"
+            }
+          ]
+        }
       },
       "event": [
         {
@@ -172,14 +249,15 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.test(\"Finds the saved note\", () => { pm.expect(pm.response.json().data.items.map(item => item.id)).to.include(9002); });"
             ]
           }
         }
       ]
     },
     {
-      "name": "07 Edit note with optimistic version",
+      "name": "Update the saved note",
       "request": {
         "method": "PATCH",
         "header": [
@@ -188,10 +266,21 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/api/v1/notes/9002",
+        "url": {
+          "raw": "{{base_url}}/api/v1/notes/9002",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "notes",
+            "9002"
+          ]
+        },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"expectedVersion\": 1,\n  \"content\": \"Updated study notes\"\n}",
+          "raw": "{\n  \"expectedVersion\": 1,\n  \"content\": \"Draw the result tables for both joins.\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -205,14 +294,14 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));"
             ]
           }
         }
       ]
     },
     {
-      "name": "08 Stale edit is rejected",
+      "name": "Reject a stale edit",
       "request": {
         "method": "PATCH",
         "header": [
@@ -221,10 +310,21 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/api/v1/notes/9002",
+        "url": {
+          "raw": "{{base_url}}/api/v1/notes/9002",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "notes",
+            "9002"
+          ]
+        },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"expectedVersion\": 1,\n  \"content\": \"Stale edit\"\n}",
+          "raw": "{\n  \"expectedVersion\": 1,\n  \"content\": \"This draft was based on the old version.\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -238,14 +338,14 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+              "pm.test(\"Returns HTTP 409\", () => pm.response.to.have.status(409));"
             ]
           }
         }
       ]
     },
     {
-      "name": "09 Duplicate title is rejected",
+      "name": "Reject a duplicate note title",
       "request": {
         "method": "POST",
         "header": [
@@ -254,10 +354,20 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/api/v1/notes",
+        "url": {
+          "raw": "{{base_url}}/api/v1/notes",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "notes"
+          ]
+        },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"id\": 9003,\n  \"courseId\": 9001,\n  \"title\": \"API joins\",\n  \"content\": \"Duplicate\"\n}",
+          "raw": "{\n  \"id\": 9003,\n  \"courseId\": 9001,\n  \"title\": \"Join revision notes\",\n  \"content\": \"Duplicate title\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -271,18 +381,38 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+              "pm.test(\"Returns HTTP 409\", () => pm.response.to.have.status(409));"
             ]
           }
         }
       ]
     },
     {
-      "name": "10 Invalid pagination is rejected",
+      "name": "Reject an out-of-range page size",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{base_url}}/api/v1/notes?limit=101"
+        "url": {
+          "raw": "{{base_url}}/api/v1/notes?page=1&limit=101",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "notes"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "101"
+            }
+          ]
+        }
       },
       "event": [
         {
@@ -290,14 +420,14 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));"
+              "pm.test(\"Returns HTTP 422\", () => pm.response.to.have.status(422));"
             ]
           }
         }
       ]
     },
     {
-      "name": "11 Create goal",
+      "name": "Add a midterm deadline",
       "request": {
         "method": "POST",
         "header": [
@@ -306,10 +436,20 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/api/v1/goals",
+        "url": {
+          "raw": "{{base_url}}/api/v1/goals",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "goals"
+          ]
+        },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"id\": 9004,\n  \"courseId\": 9001,\n  \"title\": \"Practice joins\",\n  \"deadline\": \"2030-12-01\",\n  \"progress\": 0\n}",
+          "raw": "{\n  \"id\": 9004,\n  \"courseId\": 9001,\n  \"title\": \"Databases midterm\",\n  \"deadline\": \"2030-12-06\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -323,14 +463,14 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+              "pm.test(\"Returns HTTP 201\", () => pm.response.to.have.status(201));"
             ]
           }
         }
       ]
     },
     {
-      "name": "12 Create linked study session",
+      "name": "Plan a block for the midterm",
       "request": {
         "method": "POST",
         "header": [
@@ -339,10 +479,20 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/api/v1/study-sessions",
+        "url": {
+          "raw": "{{base_url}}/api/v1/study-sessions",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "study-sessions"
+          ]
+        },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"id\": 9005,\n  \"courseId\": 9001,\n  \"goalId\": 9004,\n  \"scheduledDate\": \"2030-11-01\",\n  \"time\": \"10:00\",\n  \"durationMinutes\": 30,\n  \"priority\": \"Medium\",\n  \"completed\": false\n}",
+          "raw": "{\n  \"id\": 9005,\n  \"courseId\": 9001,\n  \"goalId\": 9004,\n  \"scheduledDate\": \"2030-12-04\",\n  \"time\": \"16:00\",\n  \"durationMinutes\": 45,\n  \"priority\": \"High\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -356,18 +506,35 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+              "pm.test(\"Returns HTTP 201\", () => pm.response.to.have.status(201));"
             ]
           }
         }
       ]
     },
     {
-      "name": "13 Dashboard",
+      "name": "Read Today in the saved account",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{base_url}}/api/v1/dashboards/summary?time_zone=UTC"
+        "url": {
+          "raw": "{{base_url}}/api/v1/dashboards/summary?time_zone=Asia%2FKolkata",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "dashboards",
+            "summary"
+          ],
+          "query": [
+            {
+              "key": "time_zone",
+              "value": "Asia/Kolkata"
+            }
+          ]
+        }
       },
       "event": [
         {
@@ -375,18 +542,28 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));"
             ]
           }
         }
       ]
     },
     {
-      "name": "14 Read preferences",
+      "name": "Read preferences",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{base_url}}/api/v1/preferences"
+        "url": {
+          "raw": "{{base_url}}/api/v1/preferences",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "preferences"
+          ]
+        }
       },
       "event": [
         {
@@ -394,14 +571,14 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));"
             ]
           }
         }
       ]
     },
     {
-      "name": "15 Update preferences",
+      "name": "Change the focus interval",
       "request": {
         "method": "PATCH",
         "header": [
@@ -410,10 +587,20 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/api/v1/preferences",
+        "url": {
+          "raw": "{{base_url}}/api/v1/preferences",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "preferences"
+          ]
+        },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"settings\": {\n    \"focusMinutes\": 30,\n    \"theme\": \"dark\"\n  }\n}",
+          "raw": "{\n  \"settings\": {\n    \"focusMinutes\": 25,\n    \"theme\": \"dark\"\n  }\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -427,18 +614,29 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));"
             ]
           }
         }
       ]
     },
     {
-      "name": "16 Read timer",
+      "name": "Read the current timer revision",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{base_url}}/api/v1/timers/current"
+        "url": {
+          "raw": "{{base_url}}/api/v1/timers/current",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "timers",
+            "current"
+          ]
+        }
       },
       "event": [
         {
@@ -446,15 +644,15 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "pm.environment.set(\"timer_revision\", pm.response.json().data.revision);"
+              "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.test(\"Stores the server revision\", () => { pm.environment.set(\"timer_revision\", pm.response.json().data.revision); });"
             ]
           }
         }
       ]
     },
     {
-      "name": "17 Start timer",
+      "name": "Start Focus for the planned block",
       "request": {
         "method": "PATCH",
         "header": [
@@ -463,10 +661,21 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/api/v1/timers/current",
+        "url": {
+          "raw": "{{base_url}}/api/v1/timers/current",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "timers",
+            "current"
+          ]
+        },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"expectedRevision\": {{timer_revision}},\n  \"timer\": {\n    \"courseId\": 9001,\n    \"isRunning\": true\n  }\n}",
+          "raw": "{\n  \"expectedRevision\": {{timer_revision}},\n  \"plannedSessionId\": 9005,\n  \"timer\": {\n    \"isRunning\": true\n  }\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -480,18 +689,39 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.test(\"Starts a timer attached to block 9005\", () => { const timer = pm.response.json().data; pm.expect(timer.isRunning).to.be.true; pm.expect(timer.plannedSessionId).to.equal(9005); });"
             ]
           }
         }
       ]
     },
     {
-      "name": "18 Focus history",
+      "name": "Read focus history",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{base_url}}/api/v1/focus-sessions?page=1&limit=10"
+        "url": {
+          "raw": "{{base_url}}/api/v1/focus-sessions?page=1&limit=10",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "focus-sessions"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "10"
+            }
+          ]
+        }
       },
       "event": [
         {
@@ -499,18 +729,35 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));"
             ]
           }
         }
       ]
     },
     {
-      "name": "19 Focus weekly summary",
+      "name": "Read the current week of focus",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{base_url}}/api/v1/focus-sessions/summary?time_zone=UTC"
+        "url": {
+          "raw": "{{base_url}}/api/v1/focus-sessions/summary?time_zone=Asia%2FKolkata",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "focus-sessions",
+            "summary"
+          ],
+          "query": [
+            {
+              "key": "time_zone",
+              "value": "Asia/Kolkata"
+            }
+          ]
+        }
       },
       "event": [
         {
@@ -518,18 +765,91 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));"
             ]
           }
         }
       ]
     },
     {
-      "name": "20 Delete note",
+      "name": "Read the linked block",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/v1/study-sessions/9005",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "study-sessions",
+            "9005"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.test(\"Returns the goal and server-tracked milliseconds\", () => { const block = pm.response.json().data; pm.expect(block.goalId).to.equal(9004); pm.expect(block.focusMilliseconds).to.be.a('number'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read the goal's planned study time",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/v1/goals/9004",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "goals",
+            "9004"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.test(\"Reports a 45-minute study plan\", () => { pm.expect(pm.response.json().data.plannedMilliseconds).to.equal(2700000); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Move the note to Recently deleted",
       "request": {
         "method": "DELETE",
         "header": [],
-        "url": "{{base_url}}/api/v1/notes/9002"
+        "url": {
+          "raw": "{{base_url}}/api/v1/notes/9002",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "notes",
+            "9002"
+          ]
+        }
       },
       "event": [
         {
@@ -537,18 +857,29 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+              "pm.test(\"Returns HTTP 204\", () => pm.response.to.have.status(204));"
             ]
           }
         }
       ]
     },
     {
-      "name": "21 Missing active note",
+      "name": "Confirm the note is no longer active",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{base_url}}/api/v1/notes/9002"
+        "url": {
+          "raw": "{{base_url}}/api/v1/notes/9002",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "notes",
+            "9002"
+          ]
+        }
       },
       "event": [
         {
@@ -556,18 +887,34 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+              "pm.test(\"Returns HTTP 404\", () => pm.response.to.have.status(404));"
             ]
           }
         }
       ]
     },
     {
-      "name": "22 Deleted resources",
+      "name": "Find the note in Recently deleted",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{base_url}}/api/v1/deleted-resources?kind=notes&page=1&limit=10"
+        "url": {
+          "raw": "{{base_url}}/api/v1/deleted-resources?kind=notes",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "deleted-resources"
+          ],
+          "query": [
+            {
+              "key": "kind",
+              "value": "notes"
+            }
+          ]
+        }
       },
       "event": [
         {
@@ -575,18 +922,30 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));"
             ]
           }
         }
       ]
     },
     {
-      "name": "23 Restore note",
+      "name": "Restore the note",
       "request": {
         "method": "POST",
         "header": [],
-        "url": "{{base_url}}/api/v1/notes/9002/restore"
+        "url": {
+          "raw": "{{base_url}}/api/v1/notes/9002/restore",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "notes",
+            "9002",
+            "restore"
+          ]
+        }
       },
       "event": [
         {
@@ -594,18 +953,28 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));"
             ]
           }
         }
       ]
     },
     {
-      "name": "24 Reminders",
+      "name": "Check for due reminders",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{base_url}}/api/v1/reminders"
+        "url": {
+          "raw": "{{base_url}}/api/v1/reminders",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "reminders"
+          ]
+        }
       },
       "event": [
         {
@@ -613,18 +982,28 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));"
             ]
           }
         }
       ]
     },
     {
-      "name": "25 Data export",
+      "name": "Download study data",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{base_url}}/api/v1/data-exports"
+        "url": {
+          "raw": "{{base_url}}/api/v1/data-exports",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "data-exports"
+          ]
+        }
       },
       "event": [
         {
@@ -632,18 +1011,29 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));"
             ]
           }
         }
       ]
     },
     {
-      "name": "26 Logout",
+      "name": "Sign out and revoke the session",
       "request": {
         "method": "DELETE",
         "header": [],
-        "url": "{{base_url}}/api/v1/sessions/current"
+        "url": {
+          "raw": "{{base_url}}/api/v1/sessions/current",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "sessions",
+            "current"
+          ]
+        }
       },
       "event": [
         {
@@ -651,18 +1041,29 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+              "pm.test(\"Returns HTTP 204\", () => pm.response.to.have.status(204));"
             ]
           }
         }
       ]
     },
     {
-      "name": "27 Protected route after logout",
+      "name": "Confirm protected access ends at sign-out",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{base_url}}/api/v1/users/me"
+        "url": {
+          "raw": "{{base_url}}/api/v1/users/me",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "users",
+            "me"
+          ]
+        }
       },
       "event": [
         {
@@ -670,7 +1071,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+              "pm.test(\"Returns HTTP 401\", () => pm.response.to.have.status(401));"
             ]
           }
         }
