@@ -11,6 +11,7 @@ interface AuthContextType {
   user: SessionUser | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  signedOut: boolean;
   sessionError: string | null;
   retrySession: () => void;
   login: (user: SessionUser) => Promise<void>;
@@ -23,6 +24,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [isLoading, setLoading] = useState(true);
+  const [signedOut, setSignedOut] = useState(false);
   const generation = useRef(0);
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -32,10 +34,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAttempt((value) => value + 1);
   }, []);
 
-  const forgetSession = useCallback(() => {
+  const forgetSession = useCallback((explicitSignOut = false) => {
     ++generation.current;
     discardUserState();
     clearSession();
+    setSignedOut(explicitSignOut);
     setUser(null);
     setSessionError(null);
     setLoading(false);
@@ -86,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (expected: SessionUser) => {
     const version = ++generation.current;
     discardUserState();
+    setSignedOut(false);
     setLoading(true);
     setSessionError(null);
     try {
@@ -107,7 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const version = ++generation.current;
     await logoutRequest();
     if (version !== generation.current) return;
-    forgetSession();
+    forgetSession(true);
     announceAuthChange();
   }, [forgetSession]);
 
@@ -121,8 +125,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(current);
   }, [user?.id]);
 
-  const value = useMemo(() => ({ user, isLoading, isAuthenticated: !!user, sessionError, retrySession, login, logout, updateProfile }),
-    [user, isLoading, sessionError, retrySession, login, logout, updateProfile]);
+  const value = useMemo(() => ({ user, isLoading, isAuthenticated: !!user, signedOut, sessionError, retrySession, login, logout, updateProfile }),
+    [user, isLoading, signedOut, sessionError, retrySession, login, logout, updateProfile]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

@@ -55,6 +55,7 @@ services:
       - ./frontend/context:/app/context:ro
       - ./frontend/hooks:/app/hooks:ro
       - ./frontend/lib:/app/lib:ro
+      - ./frontend/public:/app/public:ro
       - ./frontend/types:/app/types:ro
       - ./frontend/utils:/app/utils:ro
     ports:

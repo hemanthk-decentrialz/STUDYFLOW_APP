@@ -9,6 +9,7 @@ from app.db.base import Base
 
 target_metadata = Base.metadata
 
+
 def run_migrations_offline() -> None:
     context.configure(
         url=get_settings().DATABASE_URL.get_secret_value(),
@@ -20,6 +21,7 @@ def run_migrations_offline() -> None:
     with context.begin_transaction():
         context.run_migrations()
 
+
 def do_run_migrations(connection: Connection) -> None:
     context.configure(
         connection=connection,
@@ -28,6 +30,7 @@ def do_run_migrations(connection: Connection) -> None:
     )
     with context.begin_transaction():
         context.run_migrations()
+
 
 async def run_async_migrations() -> None:
     engine = create_async_engine(
@@ -38,6 +41,7 @@ async def run_async_migrations() -> None:
             await connection.run_sync(do_run_migrations)
     finally:
         await engine.dispose()
+
 
 if context.is_offline_mode():
     run_migrations_offline()

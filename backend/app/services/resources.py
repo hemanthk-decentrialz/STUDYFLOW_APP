@@ -41,7 +41,7 @@ class ResourceService[ModelT: Resource, ResponseT: BaseModel]:
             order=params.order,
             filters=params.filters(),
         )
-        return Page[self.response_schema](
+        return Page[ResponseT](
             items=[self.response_schema.model_validate(record) for record in records],
             page=params.page,
             limit=params.limit,
@@ -70,7 +70,9 @@ class ResourceService[ModelT: Resource, ResponseT: BaseModel]:
         if self.repository.model is StudySession:
             goal_id = values.get("goal_id", getattr(record, "goal_id", None))
             if goal_id is not None:
-                goal = await self.repository.active_goal(int(goal_id))
+                if not isinstance(goal_id, int):
+                    raise ApiError(422, "Choose a valid goal.")
+                goal = await self.repository.active_goal(goal_id)
                 if goal is None:
                     raise ApiError(404, "Goal not found.")
                 if goal.course_id != course_id:

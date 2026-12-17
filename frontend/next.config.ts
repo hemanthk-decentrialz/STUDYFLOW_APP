@@ -2,6 +2,13 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  images: {
+    localPatterns: [
+      // The hero URL includes a file version so replacements bypass the image cache.
+      { pathname: "/images/studyflow-hero.jpg" },
+      { pathname: "/**", search: "" },
+    ],
+  },
   experimental: { agentUpgrade: "security" },
   async headers() {
     return [{

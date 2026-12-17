@@ -1,6 +1,7 @@
 import logging
 import math
 from datetime import UTC, datetime, time, timedelta
+from typing import Literal, cast
 from zoneinfo import ZoneInfo
 
 from app.core.exceptions import ApiError
@@ -199,7 +200,9 @@ class TimerService:
                     startedAt=record.started_at,
                     endedAt=record.ended_at,
                     seconds=int(seconds),
-                    outcome=record.outcome,
+                    outcome=cast(
+                        Literal["running", "paused", "completed", "cancelled"], record.outcome
+                    ),
                 )
                 for record, title, seconds in records
             ],

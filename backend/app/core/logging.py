@@ -19,11 +19,16 @@ def redact(value: str) -> str:
     value = re.sub(r"[A-Za-z][A-Za-z0-9+.-]*://[^\s/@]+(?::[^\s/@]*)?@", "[REDACTED-URI]@", value)
     value = re.sub(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", "[REDACTED-EMAIL]", value)
     value = re.sub(
+        r"(?im)^([ \t]*(?:set-cookie|cookie|authorization):[ \t]*)[^\r\n]+",
+        r"\1[REDACTED]",
+        value,
+    )
+    value = re.sub(r"(?i)Bearer[ \t]+\S+", "Bearer [REDACTED]", value)
+    value = re.sub(
         r"(?i)([\"']?(?:password(?:_hash)?|authorization|cookie|token|secret|api_key|email|phone|name)[\"']?\s*[:=]\s*)(?:\"[^\"]*\"|'[^']*'|[^\s,;]+)",
         r"\1[REDACTED]",
         value,
     )
-    value = re.sub(r"(?i)Bearer\s+\S+", "Bearer [REDACTED]", value)
     value = re.sub(r"\$argon2\S+", "[REDACTED-HASH]", value)
     value = re.sub(r"(?<![\w-])[A-Za-z0-9_-]{40,}(?![\w-])", "[REDACTED-TOKEN]", value)
     return value

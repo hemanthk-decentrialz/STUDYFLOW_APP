@@ -2,7 +2,6 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faArrowRight, faArrowRightFromBracket, faCalendarDays, faCheck,
@@ -15,7 +14,6 @@ import { useAuth } from "@/context/AuthContext";
 export default function ProfilePage() {
   const { settings } = usePreferences();
   const { user, updateProfile, logout } = useAuth();
-  const router = useRouter();
   const [draftName, setDraftName] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -51,8 +49,6 @@ export default function ProfilePage() {
     setNotice(null);
     try {
       await logout();
-      router.replace("/login");
-      router.refresh();
     } catch (error) {
       setNotice({ kind: "error", message: error instanceof Error ? error.message : "Unable to sign out. Please try again." });
     } finally { setSigningOut(false); }

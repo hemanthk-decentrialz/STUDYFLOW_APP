@@ -13,13 +13,13 @@ export default function Layout({
   children: React.ReactNode
 }) {
   const router = useRouter();
-  const { isAuthenticated, isLoading, sessionError, retrySession } = useAuth();
+  const { isAuthenticated, isLoading, signedOut, sessionError, retrySession } = useAuth();
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated && !sessionError) {
-      router.replace("/login");
+      router.replace(signedOut ? "/" : "/login");
     }
-  }, [isAuthenticated, isLoading, sessionError, router]);
+  }, [isAuthenticated, isLoading, signedOut, sessionError, router]);
 
   if (sessionError) {
     return <main className="auth-page"><section className="dashboard-card max-w-md p-8" role="alert">

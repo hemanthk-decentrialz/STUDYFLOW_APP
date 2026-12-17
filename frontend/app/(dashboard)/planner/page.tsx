@@ -28,7 +28,7 @@ function PlannerPageContent({ initialQuery, setup }: { initialQuery: ResourceQue
     await resources.create(payload);
     if (setup) {
       notify("Your first study block is on the planner.");
-      router.push("/");
+      router.push("/dashboard");
     }
   };
   const deleteSession = (id: number) => { void resources.remove(id).catch(() => { }); };

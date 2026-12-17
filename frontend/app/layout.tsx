@@ -8,24 +8,11 @@ export const metadata: Metadata = {
   description: "A thoughtful workspace for your courses, notes and goals.",
 };
 
-const themeInitializationScript = `
-  try {
-    const theme = localStorage.getItem("theme") === '"dark"'
-      ? "dark"
-      : "light";
-    document.documentElement.classList.remove("light", "dark");
-    document.documentElement.classList.add(theme);
-  } catch {}
-`;
-
 export default function RootLayout({ children, }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitializationScript, }} />
-      </head>
       <body>
         <AuthProvider>
           <ThemeInitializer />

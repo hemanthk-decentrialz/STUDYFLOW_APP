@@ -4,7 +4,6 @@ import { MouseEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { notify } from "@/components/ui/DataSyncStatus";
 import { useAuth } from "@/context/AuthContext";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faBars, faArrowRight, faSun, faMoon } from "@fortawesome/free-solid-svg-icons";
@@ -20,7 +19,6 @@ interface HeaderProps {
 export default function Header({
   onMenuClick, menuOpen,
 }: HeaderProps) {
-  const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
   const { user, logout } = useAuth();
   const { settings, setSettings, ready } = usePreferences();
@@ -120,8 +118,6 @@ export default function Header({
             setSigningOut(true);
             try {
               await logout();
-              router.replace("/login");
-              router.refresh();
             } catch (error) {
               notify(error instanceof Error ? error.message : "Unable to log out. Please try again.", { error: true });
             } finally { setSigningOut(false); }

@@ -3,7 +3,7 @@ import json
 import logging
 import tempfile
 from datetime import UTC, datetime
-from typing import BinaryIO
+from typing import BinaryIO, cast
 
 from app.models.course import Course
 from app.models.focus_session import FocusSession
@@ -131,7 +131,7 @@ class SettingsService:
                 await asyncio.to_thread(output.write, bytes(buffer))
             await asyncio.to_thread(output.seek, 0)
             logger.info("study_data_export_prepared")
-            return output
+            return cast(BinaryIO, output)
         except BaseException:
             await asyncio.to_thread(output.close)
             raise

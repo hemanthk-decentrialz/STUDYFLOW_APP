@@ -60,6 +60,20 @@ export default function useResourceList<T extends { id: number }, Patch = Partia
     return () => window.removeEventListener("studyflow-timer-saved", refresh);
   }, [api.module]);
   const data = result?.userId === user?.id ? result?.data : undefined;
+
+  function replace(saved: T) {
+    setResult((previous) => {
+      if (!previous || previous.userId !== user?.id) return previous;
+      return {
+        ...previous,
+        data: {
+          ...previous.data,
+          items: previous.data.items.map((item) => item.id === saved.id ? saved : item),
+        },
+      };
+    });
+  }
+
   return {
     items: data?.items ?? [], data, query, setQuery, loading: loading || authLoading || pending > 0, error,
     retry: () => setRevision((previous) => previous + 1),
@@ -68,15 +82,10 @@ export default function useResourceList<T extends { id: number }, Patch = Partia
       if (!api.patch) throw new Error("This item cannot be edited right now.");
       const patch = api.patch;
       const saved = await mutate(() => patch(id, payload));
-      setResult((previous) => previous ? {
-        ...previous, data: {
-          ...previous.data,
-          items: previous.data.items.map((item) => item.id === id ? saved : item)
-        }
-      } : previous);
+      replace(saved);
       return saved;
     },
-    replace: (saved: T) => setResult((previous) => previous ? { ...previous, data: { ...previous.data, items: previous.data.items.map((item) => item.id === saved.id ? saved : item) } } : previous),
+    replace,
     remove: async (id: number) => {
       await mutate(() => api.remove(id));
       notify("Item deleted.", {

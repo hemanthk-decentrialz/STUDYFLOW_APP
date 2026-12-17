@@ -12,7 +12,7 @@ export default function SignupPage() {
   const { isAuthenticated, isLoading } = useAuth();
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
-      router.replace("/");
+      router.replace("/dashboard");
     }
   }, [isAuthenticated, isLoading, router]);
   if (isLoading || isAuthenticated) {

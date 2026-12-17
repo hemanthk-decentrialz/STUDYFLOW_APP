@@ -1,7 +1,7 @@
 import logging
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import TypedDict
+from typing import TypedDict, cast
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, func, select
@@ -27,7 +27,9 @@ class TimerRepository(OwnedRepository):
         tracking = await self.session.scalar(
             select(Settings.preferences[STUDY_TRACKING_KEY]).where(Settings.user_id == self.user_id)
         )
-        return tracking or {"sessionId": None, "milliseconds": {}}
+        if tracking is None:
+            return {"sessionId": None, "milliseconds": {}}
+        return cast(StudyTracking, tracking)
 
     async def save_study_tracking(self, tracking: StudyTracking) -> None:
         statement = insert(Settings).values(
@@ -57,13 +59,11 @@ class TimerRepository(OwnedRepository):
         logger.debug("repository_operation operation=save")
         values = {column.name: getattr(timer, column.name) for column in Timer.__table__.columns}
         statement = insert(Timer).values(**values)
-        statement = statement.on_conflict_do_update(
+        upsert = statement.on_conflict_do_update(
             index_elements=[Timer.user_id],
             set_={key: value for key, value in values.items() if key != "user_id"},
         ).returning(Timer)
-        return (
-            await self.session.scalars(statement.execution_options(populate_existing=True))
-        ).one()
+        return (await self.session.scalars(upsert.execution_options(populate_existing=True))).one()
 
     async def focus(self, focus_id: UUID) -> FocusSession | None:
         return await self.session.get(FocusSession, (focus_id, self.user_id))

@@ -44,7 +44,7 @@ export default function LoginForm() {
       });
 
       await login(user);
-      router.replace("/");
+      router.replace("/dashboard");
     } catch (error) {
       submissionPending.current = false;
       setSubmitting(false);

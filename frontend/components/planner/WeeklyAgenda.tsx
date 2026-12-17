@@ -18,6 +18,12 @@ const dayLabel = new Intl.DateTimeFormat(undefined, {
 const rangeLabel = new Intl.DateTimeFormat(undefined, {
   month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
 });
+// The public example is rendered on both the server and the client.
+const sampleStart = "2026-12-14";
+const sampleDayLabel = new Intl.DateTimeFormat("en-US", {
+  weekday: "long", month: "short", day: "numeric", timeZone: "UTC",
+});
+const sampleRangeLabel = "Dec 14 – 20, 2026";
 
 function dateAtUtc(day: string) {
   return new Date(`${day}T12:00:00Z`);
@@ -69,11 +75,12 @@ export default function WeeklyAgenda({ sample, onMove }: AgendaProps) {
   const { user } = useAuth();
   const { settings } = usePreferences();
   const heading = useId();
-  const today = calendarDate(new Date(), settings.timeZone);
+  const today = sample ? sampleStart : calendarDate(new Date(), settings.timeZone);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const anchor = selectedDay ?? today;
   const firstWeekday = settings.weekStartsOn === "monday" ? 1 : 0;
-  const start = shiftDay(anchor, -((dateAtUtc(anchor).getUTCDay() - firstWeekday + 7) % 7));
+  const start = sample ? sampleStart
+    : shiftDay(anchor, -((dateAtUtc(anchor).getUTCDay() - firstWeekday + 7) % 7));
   const end = shiftDay(start, 6);
   const days = Array.from({ length: 7 }, (_, index) => shiftDay(start, index));
   const [revision, setRevision] = useState(0);
@@ -153,7 +160,7 @@ export default function WeeklyAgenda({ sample, onMove }: AgendaProps) {
           <div>
             <h2 id={heading} className="font-semibold">Weekly agenda</h2>
             <p className="text-muted text-sm" aria-live="polite">
-              {rangeLabel.formatRange(dateAtUtc(start), dateAtUtc(end))}
+              {sample ? sampleRangeLabel : rangeLabel.formatRange(dateAtUtc(start), dateAtUtc(end))}
             </p>
           </div>
           {!sample && <div className="course-links" role="group" aria-label="Choose a week">
@@ -178,7 +185,7 @@ export default function WeeklyAgenda({ sample, onMove }: AgendaProps) {
                 .sort((left, right) => left.time.localeCompare(right.time) || left.id - right.id);
               const goals = week.goals.filter((goal) => goal.deadline === day);
               return <li key={day} aria-current={!sample && day === today ? "date" : undefined}>
-                <h3 className="font-semibold"><time dateTime={day}>{dayLabel.format(dateAtUtc(day))}</time>
+                <h3 className="font-semibold"><time dateTime={day}>{(sample ? sampleDayLabel : dayLabel).format(dateAtUtc(day))}</time>
                   {!sample && day === today && <span className="text-muted ml-2 text-xs">Today</span>}
                 </h3>
                 {!sessions.length && !goals.length && <p className="text-muted text-sm">Nothing scheduled</p>}
@@ -195,7 +202,7 @@ export default function WeeklyAgenda({ sample, onMove }: AgendaProps) {
                       <div>
                         <p className="font-medium">{session.subject}</p>
                         <p className="text-muted text-xs">
-                          {formatClock(session.time, settings.timeFormat)} · {sample ? `${session.durationMinutes} min` : formatStudyTime(session.focusMilliseconds, session.durationMinutes)}
+                          {formatClock(session.time, sample ? "24h" : settings.timeFormat)} · {sample ? `${session.durationMinutes} min` : formatStudyTime(session.focusMilliseconds, session.durationMinutes)}
                           {session.completed ? " · Complete" : !sample && day < today ? " · Missed" : ""}
                         </p>
                       </div>

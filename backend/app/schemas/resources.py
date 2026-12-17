@@ -60,6 +60,11 @@ class Page[T](BaseModel):
     total_pages: int = Field(description="Ceiling of total/limit; zero for no results.")
 
 
+def validate_page_offset(page: int, limit: int) -> None:
+    if (page - 1) * limit > 10_000:
+        raise ValueError("There are too many results to browse. Narrow your search or filters.")
+
+
 class ResourceListParams(RequestModel):
     sort_by: str = "position"
     page: int = Field(
@@ -74,8 +79,7 @@ class ResourceListParams(RequestModel):
 
     @model_validator(mode="after")
     def bounded_offset(self) -> Self:
-        if (self.page - 1) * self.limit > 10_000:
-            raise ValueError("There are too many results to browse. Narrow your search or filters.")
+        validate_page_offset(self.page, self.limit)
         return self
 
     @field_validator("order", mode="before")
@@ -89,14 +93,17 @@ class ResourceListParams(RequestModel):
         )
 
 
-class NoteListParams(ResourceListParams):
+class CourseLinkedListParams(ResourceListParams):
     subject: str | None = Field(default=None, max_length=200)
     course_id: int | None = Field(default=None, gt=0, le=9_007_199_254_740_991)
     title: str | None = Field(default=None, min_length=1, max_length=200)
+
+
+class NoteListParams(CourseLinkedListParams):
     sort_by: Literal["position", "id", "title", "subject", "created_at", "updated_at"] = "position"
 
 
-class GoalListParams(NoteListParams):
+class GoalListParams(CourseLinkedListParams):
     goal_id: int | None = Field(default=None, gt=0, le=9_007_199_254_740_991)
     sort_by: Literal[
         "position", "id", "title", "subject", "deadline", "progress", "created_at", "updated_at"

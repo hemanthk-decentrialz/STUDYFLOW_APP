@@ -12,12 +12,14 @@ from sqlalchemy import (
     cast,
     delete,
     func,
+    inspect,
     literal,
     select,
     union_all,
     update,
 )
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.sql import FromClause
 
 from app.models.course import Course
 from app.models.focus_session import FocusSession
@@ -41,16 +43,14 @@ class SettingsRepository(OwnedRepository):
         statement = insert(Settings).values(
             user_id=self.user_id, theme=settings.theme, preferences=settings.preferences
         )
-        statement = statement.on_conflict_do_update(
+        upsert = statement.on_conflict_do_update(
             index_elements=[Settings.user_id],
             set_={
                 "theme": settings.theme,
                 "preferences": Settings.preferences.op("||")(statement.excluded.preferences),
             },
         ).returning(Settings)
-        return (
-            await self.session.scalars(statement.execution_options(populate_existing=True))
-        ).one()
+        return (await self.session.scalars(upsert.execution_options(populate_existing=True))).one()
 
     async def reset_study_data(self, *, allow_reset: bool = False) -> None:
         logger.debug("repository_operation operation=reset_study_data")
@@ -68,24 +68,21 @@ class SettingsRepository(OwnedRepository):
         self, page: int, limit: int, kind: str | None, search: str | None, order: str
     ) -> tuple[list[dict[str, Any]], int]:
         branches = []
-        for name, model in (
-            ("courses", Course),
-            ("notes", Note),
-            ("goals", Goal),
-            ("study-sessions", StudySession),
+        for name, model, title, course_id in (
+            ("courses", Course, Course.title, cast(literal(None), BigInteger)),
+            ("notes", Note, Note.title, Note.course_id),
+            ("goals", Goal, Goal.title, Goal.course_id),
+            ("study-sessions", StudySession, StudySession.subject, StudySession.course_id),
         ):
             if kind and kind != name:
                 continue
-            title = model.subject if model is StudySession else model.title
             branches.append(
                 select(
                     literal(name).label("kind"),
                     model.id,
                     title.label("title"),
                     model.deleted_at.label("deletedAt"),
-                    (cast(literal(None), BigInteger) if model is Course else model.course_id).label(
-                        "courseId"
-                    ),
+                    course_id.label("courseId"),
                 ).where(model.user_id == self.user_id, model.deleted_at.is_not(None))
             )
         records = union_all(*branches).subquery()
@@ -109,9 +106,10 @@ class SettingsRepository(OwnedRepository):
 
     async def export_rows(self, model: type) -> AsyncIterator[dict[str, Any]]:
         # Export stored columns in batches without loading computed fields.
-        columns = [column for column in model.__table__.columns if column.name != "user_id"]
+        table: FromClause = inspect(model).local_table
+        columns = [column for column in table.columns if column.name != "user_id"]
         result = await self.session.stream(
-            select(*columns).where(model.user_id == self.user_id).execution_options(yield_per=100)
+            select(*columns).where(table.c.user_id == self.user_id).execution_options(yield_per=100)
         )
         try:
             async for row in result.mappings():

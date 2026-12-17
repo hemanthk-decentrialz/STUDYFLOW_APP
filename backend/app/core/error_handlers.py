@@ -1,7 +1,7 @@
 import logging
 from typing import Any
 
-from asyncpg import IntegrityConstraintViolationError
+from asyncpg import IntegrityConstraintViolationError  # type: ignore[import-untyped]
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError, ResponseValidationError
 from fastapi.responses import JSONResponse
@@ -238,11 +238,11 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(IntegrityConstraintViolationError, integrity_error_handler)
     for error_type in (OperationalError, SQLAlchemyTimeoutError, ConnectionError, TimeoutError):
         app.add_exception_handler(error_type, database_error_handler)
-    for error_type in (
+    for unhandled_type in (
         DBAPIError,
         SQLAlchemyError,
         ValidationError,
         ResponseValidationError,
         Exception,
     ):
-        app.add_exception_handler(error_type, unhandled_error_handler)
+        app.add_exception_handler(unhandled_type, unhandled_error_handler)

@@ -8,7 +8,7 @@ import { faHouse, faCalendarDays, faNoteSticky, faClock, faBullseye, faGear, faU
 const groups = [
   {
     title: "Plan & focus", items: [
-      { title: "Today", href: "/", icon: faHouse },
+      { title: "Today", href: "/dashboard", icon: faHouse },
       { title: "Planner", href: "/planner", icon: faCalendarDays },
       { title: "Goals", href: "/goals", icon: faBullseye },
       { title: "Focus timer", href: "/timer", icon: faClock },
@@ -56,7 +56,7 @@ export default function Sidebar({ isOpen, isDesktop, desktopCollapsed, onClose }
   return <aside ref={panel} id="studyflow-navigation" className={`study-sidebar${mobileOpen ? " is-open" : ""}`}
     inert={isDesktop ? desktopCollapsed : !mobileOpen} role={mobileOpen ? "dialog" : undefined}
     aria-modal={mobileOpen ? true : undefined} aria-label="Studyflow navigation">
-    <div className="study-sidebar-brand"><Link href="/" onClick={onClose} aria-label="Studyflow Today"><FontAwesomeIcon icon={faGraduationCap} /><span>Studyflow</span></Link>
+    <div className="study-sidebar-brand"><Link href="/dashboard" onClick={onClose} aria-label="Studyflow Today"><FontAwesomeIcon icon={faGraduationCap} /><span>Studyflow</span></Link>
       <button type="button" className="sidebar-close lg:hidden p-2" onClick={onClose} aria-label="Close navigation"><FontAwesomeIcon icon={faXmark} /></button></div>
     <nav aria-label="Main navigation">{groups.map((group) => <div className="study-nav-group" key={group.title}><p>{group.title}</p>{group.items.map((item) => <Link key={item.href} href={item.href} onClick={onClose} aria-current={pathname === item.href ? "page" : undefined}><FontAwesomeIcon icon={item.icon} /><span>{item.title}</span></Link>)}</div>)}</nav>
     <div className="study-sidebar-account"><span>{user?.name?.slice(0, 1).toUpperCase()}</span><div><strong>{user?.name}</strong><p>Personal workspace</p></div></div>

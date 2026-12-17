@@ -66,10 +66,12 @@ async function proxy(request: NextRequest, context: Context): Promise<Response> 
     const output = new Headers();
     for (const name of ["content-type", "content-disposition", "location", "retry-after", "x-request-id", "www-authenticate"] ) {
       const value = upstream.headers.get(name);
-      if (value) {
-        output.set(name, name === "location" && value.startsWith(target.origin)
-          ? value.replace(target.origin, request.nextUrl.origin) : value);
-      }
+      if (!value) continue;
+      const pointsToBackend = name === "location"
+        && (value === target.origin || value.startsWith(`${target.origin}/`));
+      output.set(name, pointsToBackend
+        ? `${request.nextUrl.origin}${value.slice(target.origin.length)}`
+        : value);
     }
     for (const cookie of upstream.headers.getSetCookie()) output.append("set-cookie", cookie);
     output.set("cache-control", "no-store");

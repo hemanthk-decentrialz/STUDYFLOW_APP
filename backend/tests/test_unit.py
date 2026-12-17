@@ -7,7 +7,6 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
-from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from tests.support import validate_test_database
@@ -69,11 +68,20 @@ def test_structured_logging_masks_credentials():
     from app.core.logging import JsonFormatter, PrivacyFilter
 
     message = "password=Secret123 cookie=abc email=student@example.com postgresql://admin:pass@localhost/db"
+    message += "\nauthorization=Bearer short-access\nCookie: session=one; refresh=two"
     record = logging.LogRecord("studyflow", logging.ERROR, __file__, 1, message, (), None)
     PrivacyFilter().filter(record)
     output = JsonFormatter().format(record)
     assert json.loads(output)["level"] == "ERROR"
-    for secret in ["Secret123", "student@example.com", "admin:pass", "cookie=abc"]:
+    for secret in [
+        "Secret123",
+        "student@example.com",
+        "admin:pass",
+        "cookie=abc",
+        "short-access",
+        "session=one",
+        "refresh=two",
+    ]:
         assert secret not in output
 
 
@@ -108,15 +116,18 @@ async def test_stale_note_service_never_writes():
     repository.update.assert_not_awaited()
 
 
-def test_testclient_no_database_smoke():
+async def test_app_no_database_smoke():
+    from httpx import ASGITransport, AsyncClient
+
     from app.main import app
 
-    # Skip lifespan here; this smoke test must not start database jobs.
-    client = TestClient(app)
-    response = client.get("/api/v1/not-a-route")
+    # ASGITransport sends requests without running lifespan or starting database jobs.
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://localhost:8000"
+    ) as client:
+        response = await client.get("/api/v1/not-a-route")
     assert response.status_code == 404
     assert response.json()["ok"] is False
-    client.close()
 
 
 async def test_rate_limit_is_enforced(monkeypatch):

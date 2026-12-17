@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.schemas.resources import RequestModel, ResourceListParams, SafeId
+from app.schemas.resources import RequestModel, SafeId, validate_page_offset
 
 TimerMode = Literal["Pomodoro", "Short Break", "Long Break"]
 
@@ -80,7 +80,7 @@ class FocusListParams(RequestModel):
 
     @model_validator(mode="after")
     def bounded(self) -> Self:
-        ResourceListParams.bounded_offset(self)
+        validate_page_offset(self.page, self.limit)
         return self
 
     sort_by: Literal["started_at"] = "started_at"

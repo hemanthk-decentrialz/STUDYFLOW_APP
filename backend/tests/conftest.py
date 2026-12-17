@@ -14,9 +14,9 @@ import httpx
 import pytest
 import pytest_asyncio
 from dotenv import dotenv_values
-from sqlalchemy import text
+from sqlalchemy import pool, text
 from sqlalchemy.engine import make_url
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from tests.support import INERT_DATABASE_URL, Actor, register, validate_test_database
 
@@ -89,7 +89,9 @@ async def db_engine(request: pytest.FixtureRequest) -> AsyncIterator[AsyncEngine
     target = validate_test_database(TEST_URL, original_url, production=was_production)
     from app.db.session import engine
 
-    async with engine.connect() as lock:
+    # The application lifespan can dispose its pool while the suite holds this lock.
+    lock_engine = create_async_engine(target, poolclass=pool.NullPool)
+    async with lock_engine.connect() as lock:
         actual = await lock.scalar(text("SELECT current_database()"))
         if actual != make_url(target).database:
             raise pytest.UsageError("Connected database does not match the guarded test target.")
