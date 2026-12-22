@@ -67,7 +67,7 @@ export default function StudyTimer({ sessionId }: { sessionId?: number }) {
         {startError && <p role="alert" className="feedback-error">{startError}</p>}
       </> : <p role="status">Loading planned study session...</p>}
     </section>}
-    <div className="timer-toolbar"><CourseSelect placeholder="Choose a course" allowEmpty={false} label="Focus course" value={plannedFocus && !timer.isRunning ? session?.courseId : timer.courseId} onChange={setCourse} disabled={timer.isRunning || plannedFocus} /><p>Durations and sound live in <Link className="text-(--primary)" href="/settings#focus-preferences">Settings</Link>.</p></div>
+    <div className="timer-toolbar"><CourseSelect placeholder="Choose a course" allowEmpty={false} label="Focus course" value={plannedFocus && !timer.isRunning ? session?.courseId : timer.courseId} onChange={setCourse} disabled={timer.isRunning || plannedFocus} /><p>Durations and sound live in <Link className="text-(--primary-text)" href="/settings#focus-preferences">Settings</Link>.</p></div>
     <div className="timer-modes" role="group" aria-label="Timer mode">{(Object.keys(durations) as TimerMode[]).map((mode) => <button type="button" key={mode} aria-pressed={timer.mode === mode} disabled={timer.mode === mode} onClick={() => changeMode(mode)} className="control-surface"><span>{mode}</span><small>{durations[mode] / 60} min</small></button>)}</div>
     <div className="timer-display"><p>{timer.mode}</p><output role="timer" aria-live="off" aria-label={`${timer.mode} time remaining`}>{formatTime(timer.timeLeft)}</output><p>{status}</p></div>
     <div className="timer-actions"><Button onClick={() => {

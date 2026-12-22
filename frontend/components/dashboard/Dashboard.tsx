@@ -10,7 +10,7 @@ import useDashboardData from "@/hooks/useDashboardData";
 import useTimer from "@/hooks/useTimer";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
-import FullPageLoader from "@/components/ui/FullPageLoader";
+import { LoadingSkeleton } from "@/components/ui/FullPageLoader";
 import { startPlannedFocus } from "@/lib/api/state";
 
 function calendarLabel(value: string) {
@@ -42,9 +42,16 @@ export default function Dashboard() {
     finally { pendingStart.current = false; setStarting(false); }
   }
   if (error && !summary) return <div role="alert"><p>{error}</p><Button variant="secondary" className="dashboard-retry w-auto" onClick={retry}>Retry loading dashboard</Button></div>;
-  if (isLoading || !summary) return <FullPageLoader label="Loading today..." />;
+  if (isLoading || !summary) return <div className="today-workspace" aria-busy="true">
+    <header className="today-heading"><h1>Today</h1></header>
+    <div className="today-focus"><LoadingSkeleton label="Loading today" rows={2} /></div>
+    <div className="today-columns">
+      <section className="today-section"><h2>Today’s plan</h2><LoadingSkeleton label="Loading study plan" /></section>
+      <section className="today-section"><h2>Coming up</h2><LoadingSkeleton label="Loading deadlines" /></section>
+    </div>
+  </div>;
   const next = summary.nextSession;
-  return <div className="today-workspace">
+  return <div className="today-workspace skeleton-handoff">
     <header className="today-heading"><div><p className="today-eyebrow">YOUR DAY, AT A GLANCE</p><h1>Today</h1><p className="text-muted">{calendarLabel(summary.date)} · {summary.timeZone.replaceAll("_", " ")}</p></div></header>
     {error && <p role="alert">{error} <Button variant="secondary" className="dashboard-retry w-auto" onClick={retry}>Retry refreshing</Button></p>}
     {summary.plannerCount === 0 && <Card className="mb-4">

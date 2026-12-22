@@ -3,6 +3,17 @@ interface FullPageLoaderProps {
   defer?: boolean;
 }
 
+export function LoadingSkeleton({ label, rows = 3 }: { label: string; rows?: number }) {
+  return <div className="loading-skeleton" role="status">
+    <span className="sr-only">{label}</span>
+    {Array.from({ length: rows }, (_, index) => (
+      <div key={index} className="loading-skeleton-row" aria-hidden="true">
+        <span /><span />
+      </div>
+    ))}
+  </div>;
+}
+
 export default function FullPageLoader({
   label = "Loading Studyflow...",
   defer = false,

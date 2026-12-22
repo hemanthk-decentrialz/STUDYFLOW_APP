@@ -148,7 +148,7 @@ export default function SignupForm() {
       <div className="mt-8 text-center">
         <p className="text-muted text-sm">
           Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-(--primary)">
+          <Link href="/login" className="font-semibold text-(--primary-text)">
             Login
           </Link>
         </p>

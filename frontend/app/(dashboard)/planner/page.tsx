@@ -37,7 +37,7 @@ function PlannerPageContent({ initialQuery, setup }: { initialQuery: ResourceQue
       onChange={resources.setQuery} loading={resources.loading} error={resources.error} retry={resources.retry} />
       : <header className="standalone-heading"><h1>Study planner</h1></header>}
     <div className="course-links mb-4 planner-view-switch">
-      <div role="group" aria-label="Planner view" className="flex flex-wrap gap-2">
+      <div role="group" aria-label="Planner view" className="planner-view-pills" data-view={view}>
         <button type="button" className="control-surface" aria-pressed={view === "week"} onClick={() => setView("week")}>Week</button>
         <button type="button" className="control-surface" aria-pressed={view === "list"} onClick={() => setView("list")}>Session list</button>
       </div>

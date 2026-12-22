@@ -7,6 +7,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDownload } from "@fortawesome/free-solid-svg-icons";
 
 import { confirmAction, notify } from "@/components/ui/DataSyncStatus";
+import { ResetProgress, useResetJobStatus } from "@/components/ui/DataResetMonitor";
 
 import { Select } from "@/components/ui/StudyLinks";
 
@@ -225,7 +226,9 @@ export default function Settings() {
 
   const [exporting, setExporting] = useState(false);
 
-  const [resetting, setResetting] = useState(false);
+  const [resetRequested, setResetRequested] = useState(false);
+  const { pending: resetPending, status: resetStatus } = useResetJobStatus();
+  const resetting = resetRequested || resetPending;
 
   async function save(next: StudyFlowSettings) {
 
@@ -263,9 +266,9 @@ export default function Settings() {
 
   async function resetApplication() {
 
-    if (!await confirmAction("Permanently remove courses, planner sessions, notes, goals and focus history, including Recently deleted? This cannot be undone. Your account and preferences are kept.")) return;
+    if (!await confirmAction("Permanently remove courses, planner sessions, notes, goals and focus history, including Recently deleted? This cannot be undone. Your account and preferences are kept.", { holdToConfirm: true })) return;
 
-    setResetting(true);
+    setResetRequested(true);
 
     try {
 
@@ -275,7 +278,7 @@ export default function Settings() {
 
       location.reload();
 
-    } catch (failure) { notify(failure instanceof Error ? failure.message : "Unable to reset your data.", { error: true }); setResetting(false); }
+    } catch (failure) { notify(failure instanceof Error ? failure.message : "Unable to reset your data.", { error: true }); setResetRequested(false); }
 
   }
 
@@ -287,9 +290,11 @@ export default function Settings() {
 
     <Card><section className="settings-section settings-row" aria-labelledby="export-heading"><div><h2 id="export-heading">Data export</h2><p className="text-muted text-sm mt-2">Download your study data as JSON.</p></div><Button type="button" variant="secondary" className="settings-action settings-download" aria-label="Download study data as JSON" title="Download study data" loading={exporting} disabled={resetting || saving} onClick={() => { void download(); }}>{!exporting && <FontAwesomeIcon icon={faDownload} aria-hidden="true" />}</Button></section></Card>
 
-    <RecentlyDeleted settings={settings} />
+    <div inert={resetting}><RecentlyDeleted settings={settings} /></div>
 
-    <Card><section className="settings-section settings-row" aria-labelledby="reset-heading"><div><h2 id="reset-heading">Reset application</h2><p className="text-muted text-sm mt-2">Permanently delete study data; keep your account and preferences.</p><Link className="text-action text-sm mt-2" href="/profile">Manage your profile</Link></div><Button type="button" variant="danger" className="settings-action" loading={resetting} disabled={saving || exporting} onClick={() => { void resetApplication(); }}>Reset data</Button></section></Card>
+    <Card><section className="settings-section settings-row" aria-labelledby="reset-heading"><div><h2 id="reset-heading">Reset application</h2><p className="text-muted text-sm mt-2">Permanently delete study data; keep your account and preferences.</p><Link className="text-action text-sm mt-2" href="/profile">Manage your profile</Link></div><div className="reset-action">
+      {resetting ? <ResetProgress status={resetStatus} /> : <Button type="button" variant="danger" className="settings-action" disabled={saving || exporting} onClick={() => { void resetApplication(); }}>Reset data</Button>}
+    </div></section></Card>
 
   </div>;
 

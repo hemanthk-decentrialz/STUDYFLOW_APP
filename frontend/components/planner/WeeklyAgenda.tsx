@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useId, useRef, useState } from "react";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import { LoadingSkeleton } from "@/components/ui/FullPageLoader";
 import { notify } from "@/components/ui/DataSyncStatus";
 import { useAuth } from "@/context/AuthContext";
 import usePreferences from "@/hooks/usePreferences";
@@ -170,7 +171,7 @@ export default function WeeklyAgenda({ sample, onMove }: AgendaProps) {
           </div>}
         </header>
         {sample && <p className="text-muted mt-3 text-sm">Example focus history · 45 min in Databases and 30 min in Calculus II.</p>}
-        {!sample && !current && <p className="text-muted mt-4" role="status">Loading this week...</p>}
+        {!sample && !current && <LoadingSkeleton label="Loading this week" rows={7} />}
         {current?.error && <p className="feedback-error" role="alert">
           {current.error} <button type="button" className="text-action" onClick={() => {
             setResult(null);
@@ -179,7 +180,7 @@ export default function WeeklyAgenda({ sample, onMove }: AgendaProps) {
         </p>}
         {week && <>
           {week.truncated && <p className="text-muted text-sm">Some items could not be shown. Open the session list or Goals to see more.</p>}
-          <ol className="weekly-agenda-days">
+          <ol className={`weekly-agenda-days${sample ? "" : " skeleton-handoff"}`}>
             {days.map((day) => {
               const sessions = week.sessions.filter((session) => session.scheduledDate === day)
                 .sort((left, right) => left.time.localeCompare(right.time) || left.id - right.id);

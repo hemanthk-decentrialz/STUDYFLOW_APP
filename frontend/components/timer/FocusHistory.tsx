@@ -7,6 +7,7 @@ import { getFocusHistory, getFocusSummary } from "@/lib/api/timer";
 import { ResourcePage } from "@/lib/api/resources";
 import { FocusSession, FocusSummary } from "@/types/timer";
 import { CourseSelect } from "@/components/ui/StudyLinks";
+import { LoadingSkeleton } from "@/components/ui/FullPageLoader";
 
 function duration(seconds: number) {
   const minutes = Math.floor(seconds / 60);
@@ -46,13 +47,15 @@ export default function FocusHistory({ compact = false }: { compact?: boolean })
   return <section className="focus-history" aria-labelledby={compact ? "focus-week-dashboard" : "focus-week-timer"}>
     <div className="today-section-heading"><h2 id={compact ? "focus-week-dashboard" : "focus-week-timer"}>Focus this week</h2>{loading && <span role="status">Updating…</span>}</div>
     {error && <p role="alert" className="feedback-error">{error} <button onClick={() => setRevision((value) => value + 1)} className="control-surface">Retry history</button></p>}
-    {summary && <><p className="text-muted text-sm">Week of {summary.weekStart} · {summary.timeZone} · {summary.completedPomodoros} {summary.completedPomodoros === 1 ? "Pomodoro" : "Pomodoros"} completed</p><p className="focus-summary-total">{duration(summary.seconds)}</p>
+    {loading && !summary && !error && <LoadingSkeleton label="Loading focus summary" />}
+    {summary && <div className="skeleton-handoff"><p className="text-muted text-sm">Week of {summary.weekStart} · {summary.timeZone} · {summary.completedPomodoros} {summary.completedPomodoros === 1 ? "Pomodoro" : "Pomodoros"} completed</p><p className="focus-summary-total">{duration(summary.seconds)}</p>
       <div className="focus-summary-layout"><div className="focus-days" aria-label="Focus time by day">{summary.days.map((day) => <div key={day.date}><span>{duration(day.seconds)}</span><div className="focus-day-track"><div style={{ height: `${Math.max(day.seconds ? 3 : 0, day.seconds / maximum * 100)}%` }} /></div><time dateTime={day.date}>{new Date(`${day.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" })}</time></div>)}</div>
         <div className="focus-summary-courses"><h3>Course attention <span className="text-muted text-xs">Top 20 this week</span></h3>
           {summary.courses.length ? <ul className="focus-courses">{summary.courses.map((course) => <li key={`${course.courseId}:${course.title}`}><span>{course.title}</span><strong>{duration(course.seconds)}</strong></li>)}</ul> : <p className="text-muted text-sm">Start a focus timer to build a real history. Older timer counters are not converted into study time.</p>}</div></div>
-    </>}
+    </div>}
     {!compact && <><div className="mt-8 max-w-md"><CourseSelect label="History course filter" showOptional={false} placeholder="Select the course" emptyLabel="All Courses" completedFocusOnly value={courseId} selectedLabel={courseId === null ? "All Courses" : undefined} onReset={() => { setCourseId(undefined); setPage(1); setHistory(null); setError(""); setRevision((value) => value + 1); }} onChange={(id) => { setCourseId(id); setPage(1); setHistory(null); setError(""); setRevision((value) => value + 1); }} /></div>{courseId !== undefined && <><h3 className="font-semibold mt-6 mb-3">Focus intervals</h3><p className="text-muted text-xs mb-4">Pausing ends an interval. Resuming starts another. Breaks are excluded; partial focus time is retained.</p>
       <ul className="focus-intervals">{history?.items.map((record) => <li key={record.id}><div><strong>{record.courseTitle}</strong><p>{formatDateTime(record.startedAt, settings)} · {record.outcome}</p></div><span>{duration(record.seconds)}</span></li>)}</ul>
+      {loading && !history && !error && <LoadingSkeleton label="Loading focus intervals" />}
       {!loading && history?.total === 0 && <p className="text-muted">No focus intervals match this view.</p>}
       {history && history.total_pages > 1 && <div className="resource-pagination mt-5 text-sm"><button disabled={loading || page <= 1} onClick={() => setPage((value) => value - 1)} className="control-surface">Previous</button><span>{page} / {history.total_pages}</span><button disabled={loading || page >= (history?.total_pages ?? 0) || page * 10 > 10000} onClick={() => setPage((value) => value + 1)} className="control-surface">Next</button></div>}
     </>}</>}

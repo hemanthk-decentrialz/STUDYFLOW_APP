@@ -207,6 +207,10 @@ export function resetWorkspace(resetRequest: () => Promise<unknown>): Promise<vo
   return resetPromise;
 }
 
+export function isWorkspaceResetting(): boolean {
+  return resetting;
+}
+
 async function performReset(resetRequest: () => Promise<unknown>): Promise<void> {
   resetting = true;
   window.dispatchEvent(new CustomEvent("studyflow-reset-state", { detail: true }));

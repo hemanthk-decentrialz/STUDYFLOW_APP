@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./interactions.css";
 import { AuthProvider } from "@/context/AuthContext";
 import ThemeInitializer from "@/components/settings/ThemeInitializer";
 

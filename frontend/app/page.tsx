@@ -7,6 +7,7 @@ import { faBookOpen, faCalendarDays, faClock, faGraduationCap } from "@fortaweso
 import ProgressBar from "@/components/goals/ProgressBar";
 import WeeklyAgenda from "@/components/planner/WeeklyAgenda";
 import Card from "@/components/ui/Card";
+import "./landing.css";
 
 export const metadata = {
   title: "Studyflow | College study planner",

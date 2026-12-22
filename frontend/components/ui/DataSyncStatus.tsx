@@ -7,13 +7,57 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faXmark } from "@fortawesome/free-solid-svg-icons";
 
 type Notice = { id: string; message: string; error?: boolean; durationMs?: number; expiresAt?: number; action?: { label: string; run: () => Promise<unknown> } };
-type ConfirmationOptions = { title?: string; confirmLabel?: string; cancelLabel?: string };
+type ConfirmationOptions = { title?: string; confirmLabel?: string; cancelLabel?: string; holdToConfirm?: boolean };
 type Confirmation = ConfirmationOptions & { message: string; resolve: (value: boolean) => void };
 export function notify(message: string, options: Omit<Notice, "id" | "message" | "expiresAt"> = {}) {
   window.dispatchEvent(new CustomEvent("studyflow-notice", { detail: { id: crypto.randomUUID(), message, ...options } }));
 }
 export function confirmAction(message: string, options: ConfirmationOptions = {}): Promise<boolean> {
   return new Promise((resolve) => window.dispatchEvent(new CustomEvent("studyflow-confirm", { detail: { message, resolve, ...options } })));
+}
+
+function HoldConfirmButton({ label, onConfirm }: { label: string; onConfirm: () => void }) {
+  const [holding, setHolding] = useState(false);
+  const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holdMs = 1200;
+
+  const cancelHold = useCallback(() => {
+    if (timeout.current !== null) clearTimeout(timeout.current);
+    timeout.current = null;
+    setHolding(false);
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener("blur", cancelHold);
+    return () => {
+      window.removeEventListener("blur", cancelHold);
+      if (timeout.current !== null) clearTimeout(timeout.current);
+    };
+  }, [cancelHold]);
+
+  return <button type="button" className="quiet-action quiet-danger hold-confirm"
+    data-holding={holding} style={{ "--hold-duration": `${holdMs}ms` } as React.CSSProperties}
+    aria-label={label} aria-describedby="hold-confirm-help"
+    onPointerDown={(event) => {
+      if (event.button !== 0 || !event.isPrimary || timeout.current !== null) return;
+      setHolding(true);
+      timeout.current = setTimeout(() => { timeout.current = null; onConfirm(); }, holdMs);
+    }}
+    onPointerMove={(event) => {
+      if (timeout.current === null) return;
+      const bounds = event.currentTarget.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right ||
+          event.clientY < bounds.top || event.clientY > bounds.bottom) cancelHold();
+    }}
+    onPointerUp={cancelHold} onPointerCancel={cancelHold} onPointerLeave={cancelHold}
+    onBlur={cancelHold}
+    onClick={(event) => { if (event.detail === 0) { cancelHold(); onConfirm(); } }}>
+    <span aria-hidden="true" className="hold-confirm-fill" />
+    <span className="hold-confirm-label">
+      <span aria-hidden={holding}>Hold to {label.toLowerCase()}</span>
+      <span aria-hidden={!holding}>Keep holding…</span>
+    </span>
+  </button>;
 }
 
 export default function DataSyncStatus() {
@@ -75,6 +119,16 @@ export default function DataSyncStatus() {
       {notice.durationMs === undefined && <button type="button" disabled={pending === notice.id} aria-label={`Close notification: ${notice.message}`} title="Close notification" onClick={() => dismissNotice(notice.id)} className="icon-button-flat feedback-close"><FontAwesomeIcon icon={faXmark} aria-hidden="true" /></button>}
       {notice.durationMs !== undefined && <><span className="sr-only">Closes automatically after {notice.durationMs / 1000} seconds.</span><div className="feedback-progress" aria-hidden="true"><span style={{ animationDuration: `${notice.durationMs}ms` }} onAnimationEnd={(event) => { if (event.target === event.currentTarget && event.animationName === "notice-countdown") dismissNotice(notice.id); }} /></div></>}
     </div>)}</div>
-    {confirmation && <dialog ref={dialog} className="feedback-dialog" aria-labelledby="confirmation-title" onCancel={(event) => { event.preventDefault(); close(false); }}><h2 id="confirmation-title">{confirmation.title ?? "Confirm data reset"}</h2><p>{confirmation.message}</p><div className="feedback-dialog-actions"><button type="button" className="quiet-action" autoFocus onClick={() => close(false)}>{confirmation.cancelLabel ?? "Cancel"}</button><button type="button" className="quiet-action quiet-danger" onClick={() => close(true)}>{confirmation.confirmLabel ?? "Delete study data"}</button></div></dialog>}
+    {confirmation && <dialog ref={dialog} className="feedback-dialog" aria-labelledby="confirmation-title" onCancel={(event) => { event.preventDefault(); close(false); }}>
+      <h2 id="confirmation-title">{confirmation.title ?? "Confirm data reset"}</h2>
+      <p>{confirmation.message}</p>
+      {confirmation.holdToConfirm && <p id="hold-confirm-help" className="text-muted text-sm mt-3">Hold for a moment to confirm, or use Enter or Space while the confirm button is focused.</p>}
+      <div className="feedback-dialog-actions">
+        <button type="button" className="quiet-action" autoFocus onClick={() => close(false)}>{confirmation.cancelLabel ?? "Cancel"}</button>
+        {confirmation.holdToConfirm
+          ? <HoldConfirmButton label={confirmation.confirmLabel ?? "Delete study data"} onConfirm={() => close(true)} />
+          : <button type="button" className="quiet-action quiet-danger" onClick={() => close(true)}>{confirmation.confirmLabel ?? "Delete study data"}</button>}
+      </div>
+    </dialog>}
   </>;
 }

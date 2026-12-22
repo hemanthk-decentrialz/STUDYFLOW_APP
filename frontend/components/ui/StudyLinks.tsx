@@ -2,7 +2,7 @@
 
 import { apiRequest } from "@/lib/api/client";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { type PointerEvent as ReactPointerEvent, useEffect, useId, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronDown, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { courseApi, goalApi, ResourcePage, ResourceQuery } from "@/lib/api/resources";
@@ -15,6 +15,13 @@ type Props = {
 
 function SelectChevron() {
   return <FontAwesomeIcon icon={faChevronDown} className="select-chevron" aria-hidden="true" />;
+}
+
+function setMenuOrigin(event: ReactPointerEvent<HTMLDivElement>) {
+  const field = event.currentTarget;
+  if (event.target instanceof Element && event.target.closest(".study-combobox-menu")) return;
+  const bounds = field.getBoundingClientRect();
+  field.style.setProperty("--menu-origin", `${event.clientX - bounds.left}px`);
 }
 
 export function Select({ id, value, options, onChange, disabled }: {
@@ -63,7 +70,9 @@ export function Select({ id, value, options, onChange, disabled }: {
     setOpen(false);
   }
 
-  return <div ref={field} className="study-combobox study-select" onBlur={() => setOpen(false)}>
+  return <div ref={field} className="study-combobox study-select" onPointerDownCapture={setMenuOrigin}
+    onKeyDownCapture={(event) => { if (!expanded) event.currentTarget.style.removeProperty("--menu-origin"); }}
+    onBlur={() => setOpen(false)}>
     <button id={id} type="button" role="combobox" aria-expanded={expanded}
       aria-controls={expanded ? listId : undefined}
       aria-activedescendant={expanded && options[active] ? `${listId}-${active}` : undefined}
@@ -204,7 +213,8 @@ function Picker({ value, onChange, label, emptyLabel, placeholder: inputPlacehol
 
   return <div className="study-picker" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
     <label htmlFor={id} className="text-muted block text-sm font-medium mb-2">{label}{required ? " *" : showOptional ? " (optional)" : ""}</label>
-    <div className={`study-combobox${canClear ? " has-clear" : ""}`}>
+    <div className={`study-combobox${canClear ? " has-clear" : ""}`} onPointerDownCapture={setMenuOrigin}
+      onKeyDownCapture={(event) => { if (!open) event.currentTarget.style.removeProperty("--menu-origin"); }}>
       <input ref={input} id={id} role="combobox" aria-autocomplete="list" aria-expanded={open && !disabled}
         aria-controls={`${id}-options`} aria-activedescendant={open && active >= 0 && active < items.length ? `${id}-option-${active}` : undefined}
         autoComplete="off" maxLength={200} required={required} disabled={disabled} className="input-theme study-combobox-input"
