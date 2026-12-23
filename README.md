@@ -101,6 +101,7 @@ npm run dev -- --port 3000
 The browser calls the Next.js same-origin proxy. FastAPI handles validation and session authentication, and SQLAlchemy talks to PostgreSQL through asyncpg. The frontend keeps the study planner, note editor, and timer in separate components. I used shared palette and control styles so each view behaves consistently in light and dark mode.
 
 - [Backend architecture and API map](docs/backend_architecture.md)
+- [Database schema and ER diagram](docs/database_schema.md)
 - [Frontend routes and state](docs/frontend_state.md)
 - [Testing guide and manual walkthrough](docs/testing-guide.md)
 - [Postman collection](docs/postman/studyflow.collection.json) and [local environment template](docs/postman/local.environment.json)

@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 from app.core.exceptions import ApiError
 from app.db.session import get_db
+from app.repositories.analytics import AnalyticsRepository
 from app.repositories.auth import AuthRepository
 from app.repositories.dashboard import DashboardRepository
 from app.repositories.jobs import JobRepository
@@ -19,6 +20,7 @@ from app.repositories.resources import (
 from app.repositories.settings import SettingsRepository
 from app.repositories.timer import TimerRepository
 from app.schemas.auth import SessionUser
+from app.services.analytics import AnalyticsService
 from app.services.auth import AuthService
 from app.services.dashboard import DashboardService
 from app.services.jobs import JobService
@@ -130,6 +132,14 @@ def get_dashboard_service(
     repository: Annotated[DashboardRepository, Depends(get_dashboard_repository)],
 ) -> DashboardService:
     return DashboardService(repository)
+
+
+def get_analytics_service(
+    session: DbSession,
+    user: CurrentUser,
+    timer: Annotated[TimerService, Depends(get_timer_service)],
+) -> AnalyticsService:
+    return AnalyticsService(AnalyticsRepository(session, user.id), timer)
 
 
 def get_job_repository(session: DbSession, user: CurrentUser) -> JobRepository:

@@ -24,3 +24,8 @@ export function formatStudyTime(focusMilliseconds: number | undefined, plannedMi
   const minutes = Math.min(plannedMinutes, Math.floor((focusMilliseconds ?? 0) / 60_000));
   return `${minutes} of ${plannedMinutes} min studied`;
 }
+
+export function formatDuration(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : minutes ? `${minutes}m ${seconds % 60}s` : `${seconds}s`;
+}

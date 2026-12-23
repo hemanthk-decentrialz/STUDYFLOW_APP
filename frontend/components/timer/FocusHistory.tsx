@@ -1,18 +1,13 @@
 "use client";
 
 import usePreferences from "@/hooks/usePreferences";
-import { formatDateTime } from "@/utils/formatDate";
+import { formatDateTime, formatDuration as duration } from "@/utils/formatDate";
 import { useEffect, useState } from "react";
 import { getFocusHistory, getFocusSummary } from "@/lib/api/timer";
 import { ResourcePage } from "@/lib/api/resources";
 import { FocusSession, FocusSummary } from "@/types/timer";
 import { CourseSelect } from "@/components/ui/StudyLinks";
 import { LoadingSkeleton } from "@/components/ui/FullPageLoader";
-
-function duration(seconds: number) {
-  const minutes = Math.floor(seconds / 60);
-  return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : minutes ? `${minutes}m ${seconds % 60}s` : `${seconds}s`;
-}
 
 export default function FocusHistory({ compact = false }: { compact?: boolean }) {
   const { settings } = usePreferences();

@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date as CalendarDate
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, Field, field_validator
@@ -34,7 +34,7 @@ class DashboardSummary(BaseModel):
     totalNotes: int
     totalSessions: int
     activeGoalTitle: str
-    date: date
+    date: CalendarDate
     timeZone: str
     todaySessions: list[StudySessionResponse]
     nextSession: StudySessionResponse | None
@@ -44,3 +44,38 @@ class DashboardSummary(BaseModel):
     todayPlannedMinutes: int
     undatedPlannerCount: int
     overdueGoalCount: int
+
+
+class AnalyticsDay(BaseModel):
+    date: CalendarDate
+    seconds: int
+
+
+class AnalyticsCourse(BaseModel):
+    courseId: int
+    title: str
+    seconds: int
+
+
+class StudyAnalytics(BaseModel):
+    date: CalendarDate
+    timeZone: str
+    weekStart: CalendarDate
+    days: list[AnalyticsDay]
+    focusSeconds: int
+    averageDailySeconds: int
+    activeDays: int
+    elapsedDays: int
+    topCourses: list[AnalyticsCourse]
+    unassignedSeconds: int
+    plannedSeconds: int
+    creditedSeconds: int
+    plannedBlocks: int
+    completedBlocks: int
+    completionRate: int | None
+    monthStart: CalendarDate
+    previousMonthStart: CalendarDate
+    previousThrough: CalendarDate
+    monthSeconds: int
+    previousMonthSeconds: int
+    monthChangePercent: float | None

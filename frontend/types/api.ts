@@ -38,3 +38,27 @@ export interface DashboardSummary {
   totalSessions: number;
   activeGoalTitle: string;
 }
+
+export interface StudyAnalytics {
+  date: string;
+  timeZone: string;
+  weekStart: string;
+  days: { date: string; seconds: number }[];
+  focusSeconds: number;
+  averageDailySeconds: number;
+  activeDays: number;
+  elapsedDays: number;
+  topCourses: { courseId: number; title: string; seconds: number }[];
+  unassignedSeconds: number;
+  plannedSeconds: number;
+  creditedSeconds: number;
+  plannedBlocks: number;
+  completedBlocks: number;
+  completionRate: number | null;
+  monthStart: string;
+  previousMonthStart: string;
+  previousThrough: string;
+  monthSeconds: number;
+  previousMonthSeconds: number;
+  monthChangePercent: number | null;
+}

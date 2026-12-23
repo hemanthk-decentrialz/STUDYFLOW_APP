@@ -93,6 +93,7 @@ export default function Dashboard() {
       </section>
     </div>
     <FocusHistory compact />
+    <Link href="/analytics" className="control-surface today-footer-link">View study analytics</Link>
     <section className="today-overview" aria-labelledby="overview-heading"><h2 id="overview-heading">Your study space <span>All time</span></h2><dl>
       <div><dt>Sessions completed</dt><dd>{summary.completedPlanner}<small> of {summary.plannerCount} planned</small></dd></div>
       <div><dt>Notes saved</dt><dd>{summary.totalNotes}</dd></div>

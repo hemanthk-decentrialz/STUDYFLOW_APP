@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faHouse, faCalendarDays, faNoteSticky, faClock, faBullseye, faGear, faUser, faXmark, faGraduationCap, faBookOpen } from "@fortawesome/free-solid-svg-icons";
+import { faHouse, faCalendarDays, faNoteSticky, faClock, faBullseye, faGear, faUser, faXmark, faGraduationCap, faBookOpen, faChartSimple } from "@fortawesome/free-solid-svg-icons";
 const groups = [
   {
     title: "Plan & focus", items: [
@@ -12,6 +12,7 @@ const groups = [
       { title: "Planner", href: "/planner", icon: faCalendarDays },
       { title: "Goals", href: "/goals", icon: faBullseye },
       { title: "Focus timer", href: "/timer", icon: faClock },
+      { title: "Analytics", href: "/analytics", icon: faChartSimple },
     ]
   },
   {

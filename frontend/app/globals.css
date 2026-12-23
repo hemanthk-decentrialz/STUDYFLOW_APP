@@ -1444,6 +1444,40 @@ a {
   margin-top: 4px;
 }
 
+.analytics-bars {
+  display: grid;
+  gap: 16px;
+}
+
+.analytics-bar > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: .8rem;
+  overflow-wrap: anywhere;
+}
+
+.analytics-bar strong {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.analytics-track {
+  height: 9px;
+  margin-top: 8px;
+  background: var(--surface-muted);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.analytics-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+}
+
 @media (min-width: 1024px) {
   .feedback-stack {
     bottom: 24px;

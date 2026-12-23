@@ -4,6 +4,8 @@ I keep request handling, study rules, and database access in separate layers. A 
 
 ## Ownership and sessions
 
+The [database schema and ER diagram](database_schema.md) show the persisted tables, keys and relationships behind account ownership and study resources.
+
 The account ID comes from the authenticated cookie session. Repositories include that owner ID in resource lookups, and foreign keys enforce ownership for course and goal links. A session can link to a goal only when both belong to the same course. Requests for another account's resources receive the same 404 as missing items.
 
 Passwords are hashed with Argon2. Sign-in creates an opaque session token, sets an HttpOnly cookie, and stores the token's digest in PostgreSQL. Sign-out revokes the current session. Trusted hosts and allowed origins are explicit. For local development, Swagger and the browser app may run on different ports. The Next.js proxy forwards allowed application traffic to FastAPI while the browser stays on the frontend origin.
