@@ -83,6 +83,31 @@ async def register(client: httpx.AsyncClient, email: str) -> Actor:
         "/api/v1/users", json={"name": "Test Student", "email": email, "password": PASSWORD}
     )
     assert signup.status_code == 201, signup.text
+    verification = await client.post(
+        "/api/v1/users/email-verification/confirm",
+        json={"token": email_token(email), "password": PASSWORD},
+    )
+    assert verification.status_code == 200, verification.text
     login = await client.post("/api/v1/sessions", json={"email": email, "password": PASSWORD})
     assert login.status_code == 201, login.text
-    return Actor(client, signup.json()["data"])
+    return Actor(client, login.json()["data"])
+
+
+def email_token(email: str, subject: str = "Verify your Studyflow email") -> str:
+    from email import policy
+    from email.parser import BytesParser
+
+    from app.core.config import get_settings
+
+    files = sorted(
+        get_settings().EMAIL_OUTBOX_DIR.glob("*.eml"),
+        key=lambda path: path.stat().st_mtime_ns,
+        reverse=True,
+    )
+    for path in files:
+        message = BytesParser(policy=policy.default).parsebytes(path.read_bytes())
+        if message["To"] == email and message["Subject"] == subject:
+            body = message.get_body(preferencelist=("plain",))
+            assert body is not None
+            return str(body.get_content()).split("#token=", 1)[1].split()[0]
+    raise AssertionError("Expected account email was not delivered")

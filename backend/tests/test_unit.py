@@ -144,6 +144,7 @@ async def test_rate_limit_is_enforced(monkeypatch):
             RATE_LIMIT_AUTH="2/minute",
             RATE_LIMIT_SIGNUP="2/minute",
             RATE_LIMIT_RESETS="2/minute",
+            RATE_LIMIT_EMAIL="2/minute",
         ),
     )
     application = FastAPI()

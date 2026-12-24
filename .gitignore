@@ -38,6 +38,7 @@ coverage/
 htmlcov/
 junit*.xml
 .test-artifacts/
+.email-outbox/
 studyflow-export*.json
 *.dump
 

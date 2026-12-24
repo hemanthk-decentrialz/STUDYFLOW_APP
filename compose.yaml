@@ -24,6 +24,15 @@ services:
       APP_ENV: development
       DATABASE_URL: "postgresql+asyncpg://studyflow:${STUDYFLOW_DB_PASSWORD:?Set STUDYFLOW_DB_PASSWORD in .env.docker}@db:5432/studyflow"
       API_ORIGIN: "http://localhost:${STUDYFLOW_API_PORT:-8000}"
+      WEB_ORIGIN: "http://localhost:${STUDYFLOW_WEB_PORT:-3000}"
+      EMAIL_MODE: "${EMAIL_MODE:-local}"
+      EMAIL_OUTBOX_DIR: /tmp/studyflow-email
+      EMAIL_FROM: "${EMAIL_FROM:-no-reply@example.com}"
+      SMTP_HOST: "${SMTP_HOST:-}"
+      SMTP_PORT: "${SMTP_PORT:-587}"
+      SMTP_TLS: "${SMTP_TLS:-starttls}"
+      SMTP_USERNAME: "${SMTP_USERNAME:-}"
+      SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
       ALLOWED_ORIGINS: '["http://localhost:${STUDYFLOW_WEB_PORT:-3000}","http://127.0.0.1:${STUDYFLOW_WEB_PORT:-3000}"]'
       TRUSTED_HOSTS: '["backend","localhost","127.0.0.1"]'
       SESSION_COOKIE_NAME: studyflow_docker_session

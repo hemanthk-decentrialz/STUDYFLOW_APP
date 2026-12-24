@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Literal, Self
 from urllib.parse import urlsplit
 
+from email_validator import validate_email
 from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -40,7 +41,17 @@ class Settings(BaseSettings):
     RATE_LIMIT_AUTH: str = "6/minute"
     RATE_LIMIT_SIGNUP: str = "10/hour"
     RATE_LIMIT_RESETS: str = "5/hour"
+    RATE_LIMIT_EMAIL: str = "10/hour"
     MAX_REQUEST_BYTES: int = Field(default=524288, ge=1024, le=10485760)
+    WEB_ORIGIN: str = "http://localhost:3000"
+    EMAIL_MODE: Literal["local", "smtp"] = "local"
+    EMAIL_OUTBOX_DIR: Path = BACKEND_ROOT / ".email-outbox"
+    EMAIL_FROM: str = "no-reply@example.com"
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = Field(default=587, ge=1, le=65535)
+    SMTP_TLS: Literal["starttls", "ssl"] = "starttls"
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: SecretStr = SecretStr("")
 
     @property
     def request_origins(self) -> list[str]:
@@ -59,6 +70,11 @@ class Settings(BaseSettings):
         if not value.get_secret_value().startswith("postgresql+asyncpg://"):
             raise ValueError("DATABASE_URL must use postgresql+asyncpg://")
         return value
+
+    @field_validator("EMAIL_FROM")
+    @classmethod
+    def email_sender(cls, value: str) -> str:
+        return validate_email(value, check_deliverability=False).normalized
 
     @field_validator("ALLOWED_ORIGINS")
     @classmethod
@@ -82,7 +98,7 @@ class Settings(BaseSettings):
             _ = parsed.port
         return list(dict.fromkeys(value.rstrip("/") for value in values))
 
-    @field_validator("API_ORIGIN")
+    @field_validator("API_ORIGIN", "WEB_ORIGIN")
     @classmethod
     def api_origin(cls, value: str) -> str:
         return cls.origins([value])[0]
@@ -95,7 +111,11 @@ class Settings(BaseSettings):
         return [value.strip() for value in values]
 
     @field_validator(
-        "RATE_LIMIT_DEFAULT", "RATE_LIMIT_AUTH", "RATE_LIMIT_SIGNUP", "RATE_LIMIT_RESETS"
+        "RATE_LIMIT_DEFAULT",
+        "RATE_LIMIT_AUTH",
+        "RATE_LIMIT_SIGNUP",
+        "RATE_LIMIT_RESETS",
+        "RATE_LIMIT_EMAIL",
     )
     @classmethod
     def valid_rate_limit(cls, value: str) -> str:
@@ -107,7 +127,19 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def production_policy(self) -> Self:
+        if self.EMAIL_MODE == "smtp" and (
+            not self.SMTP_HOST
+            or self.EMAIL_FROM == "no-reply@example.com"
+            or bool(self.SMTP_USERNAME) != bool(self.SMTP_PASSWORD.get_secret_value())
+        ):
+            raise ValueError(
+                "SMTP requires a host, real sender and matching username/password configuration."
+            )
         if self.APP_ENV == "production":
+            if self.EMAIL_MODE != "smtp" or not self.WEB_ORIGIN.startswith("https://"):
+                raise ValueError("Production requires SMTP email delivery and an HTTPS web origin.")
+            if self.WEB_ORIGIN not in self.ALLOWED_ORIGINS:
+                raise ValueError("The web origin must be an allowed production origin.")
             if not self.COOKIE_SECURE or not self.SESSION_COOKIE_NAME.startswith("__Host-"):
                 raise ValueError(
                     "Production requires COOKIE_SECURE=true and a __Host- session cookie."

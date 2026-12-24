@@ -101,6 +101,7 @@ export default function ProfilePage() {
                 <input id="profile-email" type="email" name="email" autoComplete="email" readOnly
                   className="profile-input profile-readonly" value={user.email} aria-describedby="profile-email-help" />
                 <p id="profile-email-help" className="text-muted mt-2 text-xs leading-5">Your sign-in address.</p>
+                <p className="mt-2 text-sm">{user.emailVerified ? <span className="text-(--success-text)">Email verified</span> : <Link href="/verify-email" className="text-action">Verify your email address</Link>}</p>
               </div>
             </fieldset>
             <div className="profile-form-footer">
@@ -134,6 +135,7 @@ export default function ProfilePage() {
             <h2 id="sign-in-heading" className="font-semibold">Your sign-in</h2>
             <p className="text-muted mt-3 text-sm leading-6">Refreshing keeps this tab signed in. A fresh visit asks you to sign in again.</p>
             <p className="text-muted mt-3 text-xs leading-5">Using a shared device? Sign out when you are finished.</p>
+            <Link href="/forgot-password" className="text-action block mt-4 text-sm">Reset your password</Link>
             <Button type="button" variant="secondary" className="profile-action profile-signout mt-5" onClick={signOut}
               loading={signingOut} disabled={saving}>
               <FontAwesomeIcon icon={faArrowRightFromBracket} aria-hidden="true" /> Sign out

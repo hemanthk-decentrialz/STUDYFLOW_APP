@@ -25,7 +25,7 @@ from app.models.course import Course
 from app.models.focus_session import FocusSession
 from app.models.goal import Goal
 from app.models.note import Note
-from app.models.settings import STUDY_TRACKING_KEY, Settings
+from app.models.settings import ACCOUNT_SECURITY_KEY, STUDY_TRACKING_KEY, Settings
 from app.models.study_session import StudySession
 from app.models.timer import Timer
 from app.repositories.owned import OwnedRepository
@@ -113,7 +113,14 @@ class SettingsRepository(OwnedRepository):
         )
         try:
             async for row in result.mappings():
-                yield dict(row)
+                data = dict(row)
+                if model is Settings:
+                    data["preferences"] = {
+                        key: value
+                        for key, value in data["preferences"].items()
+                        if key != ACCOUNT_SECURITY_KEY
+                    }
+                yield data
         finally:
             await result.close()
 

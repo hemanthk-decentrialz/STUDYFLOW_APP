@@ -55,11 +55,52 @@ class SignupRequest(LoginRequest):
         return value
 
 
+class EmailRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: EmailStr
+
+
+AccountToken = Annotated[
+    str, StringConstraints(strict=True, pattern=r"^[0-9a-f-]{36}\.[A-Za-z0-9_-]{43}$")
+]
+
+
+class VerificationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    token: AccountToken
+    password: str = Field(min_length=1, max_length=1024)
+
+
+class PasswordResetRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    token: AccountToken
+    password: str = Field(min_length=12, max_length=1024, strict=True)
+
+    @field_validator("password")
+    @classmethod
+    def strong_password(cls, value: str) -> str:
+        return SignupRequest.strong_password(value)
+
+
+class EmailChallenge(BaseModel):
+    digest: str
+    expires_at: int
+    resend_after: int
+
+
+class AccountSecurity(BaseModel):
+    email_verified: bool = False
+    verification_required: bool = False
+    verification: EmailChallenge | None = None
+    reset: EmailChallenge | None = None
+
+
 class SessionUser(BaseModel):
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
     id: UUID
     name: str
     email: str
+    email_verified: bool = Field(default=False, serialization_alias="emailVerified")
     created_at: datetime = Field(
         serialization_alias="createdAt", description="When this Studyflow account was created."
     )

@@ -40,3 +40,11 @@ export function logout() {
 export function updateProfile(payload: { name: string }) {
   return apiRequest<SessionUser>("/api/v1/users/me", { method: "PATCH", body: payload });
 }
+
+export function requestAccountEmail(purpose: "email-verification" | "password-reset", email: string) {
+  return apiRequest<string>(`/api/v1/users/${purpose}/request`, { method: "POST", body: { email } });
+}
+
+export function confirmAccountEmail(purpose: "email-verification" | "password-reset", token: string, password: string) {
+  return apiRequest<string>(`/api/v1/users/${purpose}/confirm`, { method: "POST", body: { token, password } });
+}

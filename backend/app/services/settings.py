@@ -9,7 +9,7 @@ from app.models.course import Course
 from app.models.focus_session import FocusSession
 from app.models.goal import Goal
 from app.models.note import Note
-from app.models.settings import STUDY_TRACKING_KEY, Settings
+from app.models.settings import ACCOUNT_SECURITY_KEY, STUDY_TRACKING_KEY, Settings
 from app.models.study_session import StudySession
 from app.models.timer import Timer
 from app.repositories.settings import SettingsRepository
@@ -39,7 +39,7 @@ class SettingsService:
                     | {
                         key: value
                         for key, value in stored.preferences.items()
-                        if key != STUDY_TRACKING_KEY
+                        if key not in {STUDY_TRACKING_KEY, ACCOUNT_SECURITY_KEY}
                     }
                 )
                 if stored

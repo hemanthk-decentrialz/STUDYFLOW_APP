@@ -47,11 +47,21 @@ os.environ.update(
     RATE_LIMIT_AUTH="100000/minute",
     RATE_LIMIT_SIGNUP="100000/hour",
     RATE_LIMIT_RESETS="100000/hour",
+    RATE_LIMIT_EMAIL="100000/hour",
     DB_POOL_SIZE="3",
     DB_MAX_OVERFLOW="0",
     DB_POOL_TIMEOUT="2",
     LOG_LEVEL="ERROR",
+    EMAIL_MODE="local",
+    WEB_ORIGIN="http://localhost:3000",
 )
+
+
+@pytest.fixture(autouse=True)
+def isolated_email_outbox(tmp_path, monkeypatch):
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "EMAIL_OUTBOX_DIR", tmp_path / "email")
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:

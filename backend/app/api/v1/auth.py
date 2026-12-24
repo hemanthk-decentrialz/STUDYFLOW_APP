@@ -1,11 +1,20 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
 
 from app.api.dependencies import CurrentUser, get_auth_service
 from app.core.config import get_settings
+from app.core.email_delivery import deliver_email
 from app.schemas.api import ApiSuccess
-from app.schemas.auth import LoginRequest, ProfilePatch, SessionUser, SignupRequest
+from app.schemas.auth import (
+    EmailRequest,
+    LoginRequest,
+    PasswordResetRequest,
+    ProfilePatch,
+    SessionUser,
+    SignupRequest,
+    VerificationRequest,
+)
 from app.services.auth import AuthService
 
 router = APIRouter(tags=["authentication"])
@@ -13,9 +22,52 @@ AuthServiceDependency = Annotated[AuthService, Depends(get_auth_service)]
 
 
 @router.post("/users", status_code=status.HTTP_201_CREATED, response_model=ApiSuccess[SessionUser])
-async def signup(payload: SignupRequest, service: AuthServiceDependency) -> ApiSuccess[SessionUser]:
-    # SignupForm redirects to login rather than auto-authenticating.
-    return ApiSuccess(ok=True, data=await service.signup(payload))
+async def signup(
+    payload: SignupRequest, service: AuthServiceDependency, background: BackgroundTasks
+) -> ApiSuccess[SessionUser]:
+    user, email = await service.signup(payload)
+    background.add_task(deliver_email, service.settings, email)
+    return ApiSuccess(ok=True, data=user)
+
+
+@router.post("/users/email-verification/request", response_model=ApiSuccess[str])
+async def request_verification(
+    payload: EmailRequest, service: AuthServiceDependency, background: BackgroundTasks
+) -> ApiSuccess[str]:
+    email = await service.request_challenge(payload, "verification")
+    if email is not None:
+        background.add_task(deliver_email, service.settings, email)
+    return ApiSuccess(
+        data="If the account needs verification, a link will be sent to the email address."
+    )
+
+
+@router.post("/users/email-verification/confirm", response_model=ApiSuccess[str])
+async def verify_email(
+    payload: VerificationRequest, service: AuthServiceDependency
+) -> ApiSuccess[str]:
+    await service.verify_email(payload)
+    return ApiSuccess(data="Email verified. You can now sign in.")
+
+
+@router.post("/users/password-reset/request", response_model=ApiSuccess[str])
+async def request_password_reset(
+    payload: EmailRequest, service: AuthServiceDependency, background: BackgroundTasks
+) -> ApiSuccess[str]:
+    email = await service.request_challenge(payload, "reset")
+    if email is not None:
+        background.add_task(deliver_email, service.settings, email)
+    return ApiSuccess(
+        data="If an account exists, a password reset link will be sent to the email address."
+    )
+
+
+@router.post("/users/password-reset/confirm", response_model=ApiSuccess[str])
+async def reset_password(
+    payload: PasswordResetRequest, service: AuthServiceDependency
+) -> ApiSuccess[str]:
+    await service.reset_password(payload)
+    return ApiSuccess(data="Password updated. Sign in with your new password.")
 
 
 @router.post(

@@ -41,6 +41,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 "login": settings.RATE_LIMIT_AUTH,
                 "signup": settings.RATE_LIMIT_SIGNUP,
                 "resets": settings.RATE_LIMIT_RESETS,
+                "email": settings.RATE_LIMIT_EMAIL,
+                "email_confirm": settings.RATE_LIMIT_AUTH,
             }.items()
         }
 
@@ -58,6 +60,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 "/api/v1/sessions": ["login"],
                 "/api/v1/users": ["signup"],
                 "/api/v1/data-resets": ["resets"],
+                "/api/v1/users/email-verification/request": ["email"],
+                "/api/v1/users/password-reset/request": ["email"],
+                "/api/v1/users/email-verification/confirm": ["email_confirm"],
+                "/api/v1/users/password-reset/confirm": ["email_confirm"],
             }.get(path, [])
         try:
             for name in names:

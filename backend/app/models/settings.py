@@ -8,6 +8,7 @@ from app.db.base_class import Base
 from app.models.ownership import OwnedRecord
 
 STUDY_TRACKING_KEY = "studyTracking"
+ACCOUNT_SECURITY_KEY = "accountSecurity"
 
 
 class Settings(OwnedRecord, Base):

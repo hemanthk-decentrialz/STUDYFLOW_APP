@@ -103,6 +103,10 @@ export default function LoginForm() {
               </button>
             </div>
           </div>
+          <div className="flex flex-wrap justify-between gap-3 text-sm">
+            <Link href="/forgot-password" className="text-action">Forgot password?</Link>
+            <Link href="/verify-email" className="text-action">Resend verification email</Link>
+          </div>
           {error && (
             <p role="alert" className="text-sm font-medium status-error">
               {error}

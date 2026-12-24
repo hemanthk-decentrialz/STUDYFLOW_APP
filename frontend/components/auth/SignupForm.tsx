@@ -1,14 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { signup } from "@/lib/api/auth";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
+import { validAccountPassword } from "@/utils/password";
 
 export default function SignupForm() {
-  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -19,11 +18,6 @@ export default function SignupForm() {
   const [success, setSuccess] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const submissionPending = useRef(false);
-  const redirectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => () => {
-    if (redirectTimer.current) clearTimeout(redirectTimer.current);
-  }, []);
 
   function validateEmail(email: string) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
@@ -49,7 +43,7 @@ export default function SignupForm() {
       setError("Please enter a valid email.");
       return;
     }
-    if ([...password].length < 12 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/[0-9]/.test(password) || !/[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E]/.test(password)) {
+    if (!validAccountPassword(password)) {
       setError("Use at least 12 characters with lowercase, uppercase, a digit, and a symbol.");
       return;
     }
@@ -66,10 +60,8 @@ export default function SignupForm() {
         password,
       });
 
-      setSuccess("Account created successfully! Redirecting to Login...");
-      redirectTimer.current = setTimeout(() => {
-        router.replace("/login");
-      }, 1500);
+      setSuccess("Account created. Check your email and open the verification link before signing in.");
+      setPassword(""); setConfirmPassword("");
     } catch (error) {
       submissionPending.current = false;
       setSubmitting(false);
@@ -145,6 +137,7 @@ export default function SignupForm() {
           </button>
         </fieldset>
       </form>
+      {success && <p className="mt-4 text-sm"><Link href="/verify-email" className="text-action">Resend verification email</Link></p>}
       <div className="mt-8 text-center">
         <p className="text-muted text-sm">
           Already have an account?{" "}
